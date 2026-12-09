@@ -1,0 +1,6 @@
+# Archivos de entorno
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
