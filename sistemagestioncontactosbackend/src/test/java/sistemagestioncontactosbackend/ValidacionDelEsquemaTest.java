@@ -3,6 +3,8 @@ package sistemagestioncontactosbackend;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.persistence.EntityManagerFactory;
@@ -18,8 +20,10 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
+import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypesScanner;
 
 import pruebasesquema.UsuarioConColumnaInexistente;
 import pruebasesquema.UsuarioQueCoincide;
@@ -87,10 +91,19 @@ class ValidacionDelEsquemaTest {
 	private ConfigurableApplicationContext arrancar(Class<?> entidad) {
 		return new SpringApplicationBuilder(SistemagestioncontactosbackendApplication.class)
 				.initializers(contexto -> ((GenericApplicationContext) contexto).registerBean(
-						PersistenceManagedTypes.class, () -> PersistenceManagedTypes.of(entidad.getName())))
+						PersistenceManagedTypes.class, () -> entidadesDeLaAplicacionY(entidad, contexto)))
 				.run("--server.port=0",
 						"--spring.datasource.hikari.schema=" + esquema,
 						"--spring.jpa.properties.hibernate.default_schema=" + esquema);
+	}
+
+	/** Las entidades reales hacen falta para que arranquen sus repositorios; se les suma la de prueba. */
+	private PersistenceManagedTypes entidadesDeLaAplicacionY(Class<?> entidad, ResourceLoader recursos) {
+		List<String> nombres = new ArrayList<>(new PersistenceManagedTypesScanner(recursos)
+				.scan(SistemagestioncontactosbackendApplication.class.getPackageName())
+				.getManagedClassNames());
+		nombres.add(entidad.getName());
+		return PersistenceManagedTypes.of(nombres.toArray(String[]::new));
 	}
 
 }

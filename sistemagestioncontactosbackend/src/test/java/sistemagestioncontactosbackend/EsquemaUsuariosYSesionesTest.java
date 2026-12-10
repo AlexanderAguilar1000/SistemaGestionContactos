@@ -69,7 +69,10 @@ class EsquemaUsuariosYSesionesTest {
 
 		assertThatCode(() -> arrancar().close()).doesNotThrowAnyException();
 
-		assertThat(jdbc.queryForObject("select count(*) from usuario", Integer.class)).isEqualTo(1);
+		// El arranque puede añadir el administrador inicial (RF-06): se cuenta solo el dato que ya había.
+		assertThat(jdbc.queryForObject(
+				"select count(*) from usuario where correo = 'ana@ejemplo.pe'", Integer.class))
+				.isEqualTo(1);
 	}
 
 	@Test

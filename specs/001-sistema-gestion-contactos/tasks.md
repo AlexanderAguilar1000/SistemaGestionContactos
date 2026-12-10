@@ -41,7 +41,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Los seis casos de contraseña de la spec dan el resultado esperado en pruebas unitarias: "abcdefgh", "abc1234", "clave2026", 64 caracteres, 65 caracteres y 40 "ñ" más un número.
   - Cada rechazo muestra su mensaje.
 
-- [ ] **T-07 · Crear el administrador inicial al arrancar** — RF-06
+- [x] **T-07 · Crear el administrador inicial al arrancar** — RF-06
   **Hecho cuando:**
   - Con la base vacía y las variables `ADMIN_*`, se crea un ADMIN con la contraseña cifrada con BCrypt.
   - Si faltan las variables o la contraseña es débil, la aplicación no arranca, y el mensaje no muestra la contraseña.
