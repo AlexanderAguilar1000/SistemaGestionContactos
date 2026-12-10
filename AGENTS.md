@@ -37,6 +37,11 @@ Traen las librerías de pruebas, como JUnit (ejecuta los tests), Mockito (simula
 - Los controladores no contienen reglas de negocio: van en los servicios.
 - Los formularios usan DTOs, nunca entidades JPA directamente.
 
+## Estructura del proyecto
+- `sistemagestioncontactosbackend/` → Backend Spring Boot
+- `sistemagestioncontactosbackend/src/main/java/sistemagestioncontactosbackend/` → Código backend
+- `sistemagestioncontactosbackend/src/test/java/sistemagestioncontactosbackend/` → Pruebas automatizadas
+
 ## Reglas
 - Lee `docs/constitution.md` y la spec activa en `specs/` antes de tocar código. Si falta alguno o no está claro cuál es la spec activa, pregunta.
 - No implementes nada que no esté en la spec. Si falta una regla de negocio, propónla y espera respuesta.

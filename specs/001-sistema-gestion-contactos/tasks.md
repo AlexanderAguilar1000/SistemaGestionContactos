@@ -7,13 +7,13 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
 - [x] **T-01 · Añadir al proyecto Thymeleaf, Spring Session JDBC y la validación** — Stack (plan 5.1)
   **Hecho cuando:** `.\mvnw.cmd compile` pasa y `pom.xml` solo tiene esas tres dependencias nuevas, sin cambiar ninguna versión.
 
-- [ ] **T-02 · Preparar las variables de entorno y la base de pruebas** — RNF-01, RNF-08
+- [x] **T-02 · Preparar las variables de entorno y la base de pruebas** — RNF-01, RNF-08
   **Hecho cuando:**
   - `.env.example` lista todas las variables del plan con valores ficticios;
   - `.env` sigue fuera de git;
   - `.\mvnw.cmd test` arranca el contexto contra la base de pruebas, no contra la de desarrollo.
 
-- [ ] **T-03 · Crear en la base las tablas de usuarios y sesiones** — RF-01–RF-08
+- [ ] **"T-03 · Crear en la base las tablas de usuarios y sesiones"** — RF-01–RF-08
   **Hecho cuando:**
   - Al arrancar con una base vacía aparecen las tablas `usuario`, `spring_session` y `spring_session_attributes`.
   - Si se intenta insertar a mano un correo con mayúsculas o un rol distinto de ADMIN o USUARIO, la base lo rechaza.
