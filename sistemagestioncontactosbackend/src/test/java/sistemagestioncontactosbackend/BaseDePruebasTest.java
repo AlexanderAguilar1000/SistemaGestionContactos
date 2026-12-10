@@ -28,6 +28,7 @@ class BaseDePruebasTest {
 		assertThat(baseConectada()).isNotEqualTo(nombreDeBase("DB_URL_CONTACTOS"));
 	}
 
+// se conecta a la base de datos actual 
 	private String baseConectada() {
 		return jdbcTemplate.queryForObject("select current_database()", String.class);
 	}

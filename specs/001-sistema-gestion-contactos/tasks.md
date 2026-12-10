@@ -29,14 +29,14 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Borrar un contacto borra también sus teléfonos, correos y foto.
   - La ordenación en español `es-x-icu` está disponible.
 
-- [ ] **T-05 · Hacer que Hibernate solo valide el esquema y deje de mostrar SQL** — RNF-02, art. 5
+- [x] **T-05 · Hacer que Hibernate solo valide el esquema y deje de mostrar SQL** — RNF-02, art. 5
   **Hecho cuando:**
   - Si una entidad no coincide con su tabla, la aplicación no arranca.
   - Los logs ya no muestran consultas SQL.
 
 ## Fase 1 · Acceso y usuarios
 
-- [ ] **T-06 · Validar la política de contraseñas** — RF-07
+- [x] **T-06 · Validar la política de contraseñas** — RF-07
   **Hecho cuando:**
   - Los seis casos de contraseña de la spec dan el resultado esperado en pruebas unitarias: "abcdefgh", "abc1234", "clave2026", 64 caracteres, 65 caracteres y 40 "ñ" más un número.
   - Cada rechazo muestra su mensaje.

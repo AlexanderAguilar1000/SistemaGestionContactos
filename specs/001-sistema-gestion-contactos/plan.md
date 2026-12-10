@@ -14,7 +14,7 @@ Se basa en `spec.md` (RF-01 a RF-18 y RNF-01 a RNF-08) y en `docs/constitution.m
 | 7 Seguro por defecto | Todas las rutas exigen sesión salvo `/login` y `/css/**`. Contraseñas con BCrypt. Claves en variables de entorno, documentadas en `.env.example`. |
 
 ## 1. Estructura de módulos
-Paquete base: `sistemagestioncontactosbackend`. El paquete se organiza por funcionalidad y, dentro de cada una, por capas: controlador → servicio → repositorio.
+Paquete base: `sistemagestioncontactosbackend`. El paquete se organiza por funcionalidad y, dentro de cada una, en subpaquetes por capa: `controller`, `dto`, `model`, `repository` y `service`. Cada funcionalidad crea solo los que tengan alguna clase. `config` y `comun` no son funcionalidades y no llevan subpaquetes. Las pruebas usan el mismo paquete que la clase que prueban.
 
 ```
 sistemagestioncontactosbackend/
@@ -23,31 +23,47 @@ sistemagestioncontactosbackend/
 │  ├─ SesionConfig             cookie de sesión y su renovación con cada uso                               [RF-03]
 │  └─ AppProperties            admin inicial, cookie Secure (vienen del entorno)                            [RF-06]
 ├─ seguridad/
-│  ├─ LoginController          GET /login                                                                  [RF-01]
-│  ├─ UsuarioDetailsService    carga el usuario por correo en minúsculas; activo y bloqueado               [RF-01, RF-02]
-│  ├─ IntentosLoginListener    suma intentos fallidos, bloquea y reinicia el contador                      [RF-02]
-│  ├─ ManejadorFalloLogin      traduce cada excepción al mensaje de la spec                                [RF-01, RF-02]
-│  └─ AdministradorInicial     al arrancar crea el ADMIN si no existe ninguno                              [RF-06]
+│  ├─ controller/
+│  │  └─ LoginController          GET /login                                                               [RF-01]
+│  └─ service/
+│     ├─ UsuarioDetailsService    carga el usuario por correo en minúsculas; activo y bloqueado            [RF-01, RF-02]
+│     ├─ IntentosLoginListener    suma intentos fallidos, bloquea y reinicia el contador                   [RF-02]
+│     ├─ ManejadorFalloLogin      traduce cada excepción al mensaje de la spec                             [RF-01, RF-02]
+│     └─ AdministradorInicial     al arrancar crea el ADMIN si no existe ninguno                           [RF-06]
 ├─ usuario/
-│  ├─ Usuario, Rol             entidad y enum ADMIN | USUARIO
-│  ├─ UsuarioRepository
-│  ├─ UsuarioService           crear, desactivar (mínimo 1 ADMIN activo), reactivar, invalidar sesiones    [RF-07, RF-08]
-│  ├─ PoliticaContrasena       8 a 64 caracteres, letra + número, hasta 72 bytes en UTF-8                  [RF-07]
-│  ├─ UsuarioController        /usuarios/** (solo ADMIN)                                                   [RF-05, RF-07, RF-08]
-│  └─ UsuarioForm              DTO
+│  ├─ controller/
+│  │  └─ UsuarioController        /usuarios/** (solo ADMIN)                                                [RF-05, RF-07, RF-08]
+│  ├─ dto/
+│  │  └─ UsuarioForm              datos del formulario
+│  ├─ model/
+│  │  └─ Usuario, Rol             entidad y enum ADMIN | USUARIO
+│  ├─ repository/
+│  │  └─ UsuarioRepository
+│  └─ service/
+│     ├─ UsuarioService           crear, desactivar (mínimo 1 ADMIN activo), reactivar, invalidar sesiones [RF-07, RF-08]
+│     └─ PoliticaContrasena       8 a 64 caracteres, letra + número, hasta 72 bytes en UTF-8               [RF-07]
 ├─ contacto/
-│  ├─ Contacto, Telefono, CorreoContacto     entidades
-│  ├─ ContactoRepository       búsqueda paginada                                                           [RF-15]
-│  ├─ ContactoService          crear, editar, eliminar, buscar, detalle y todas las reglas                 [RF-09–RF-13, RF-15–RF-18]
-│  ├─ NormalizadorTexto        limpia espacios, unifica la forma Unicode (NFC) y quita tildes para buscar  [RF-10, RF-15]
-│  ├─ NormalizadorTelefono     valida y deja el número en forma nacional de 9 dígitos                      [RF-12]
-│  ├─ ContactoController       /contactos/**                                                               [RF-09, RF-15–RF-18]
-│  └─ ContactoForm, TelefonoForm, CorreoForm, ContactoResumen     DTO
+│  ├─ controller/
+│  │  └─ ContactoController       /contactos/**                                                            [RF-09, RF-15–RF-18]
+│  ├─ dto/
+│  │  └─ ContactoForm, TelefonoForm, CorreoForm, ContactoResumen
+│  ├─ model/
+│  │  └─ Contacto, Telefono, CorreoContacto     entidades
+│  ├─ repository/
+│  │  └─ ContactoRepository       búsqueda paginada                                                        [RF-15]
+│  └─ service/
+│     ├─ ContactoService          crear, editar, eliminar, buscar, detalle y todas las reglas              [RF-09–RF-13, RF-15–RF-18]
+│     ├─ NormalizadorTexto        limpia espacios, unifica la forma Unicode (NFC) y quita tildes para buscar [RF-10, RF-15]
+│     └─ NormalizadorTelefono     valida y deja el número en forma nacional de 9 dígitos                   [RF-12]
 ├─ foto/
-│  ├─ FotoContacto             entidad (tabla foto_contacto, 1 a 1 con contacto)                           [RF-14, RF-17, RF-18]
-│  ├─ FotoContactoRepository
-│  ├─ FotoService              valida el tipo real, el peso y las dimensiones; recodifica                  [RF-14]
-│  └─ FotoController           GET /contactos/{id}/foto (requiere sesión)                                  [RF-05, RF-14]
+│  ├─ controller/
+│  │  └─ FotoController           GET /contactos/{id}/foto (requiere sesión)                               [RF-05, RF-14]
+│  ├─ model/
+│  │  └─ FotoContacto             entidad (tabla foto_contacto, 1 a 1 con contacto)                        [RF-14, RF-17, RF-18]
+│  ├─ repository/
+│  │  └─ FotoContactoRepository
+│  └─ service/
+│     └─ FotoService              valida el tipo real, el peso y las dimensiones; recodifica               [RF-14]
 └─ comun/
    ├─ ManejadorErroresGlobal   404, 403, tamaño de subida, conflictos; registra sin datos personales       [RF-14, RF-16, RNF-02]
    ├─ ReglaNegocioException, RecursoNoEncontradoException
