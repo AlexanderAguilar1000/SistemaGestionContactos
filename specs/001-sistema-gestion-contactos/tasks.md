@@ -13,13 +13,13 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - `.env` sigue fuera de git;
   - `.\mvnw.cmd test` arranca el contexto contra la base de pruebas, no contra la de desarrollo.
 
-- [ ] **"T-03 · Crear en la base las tablas de usuarios y sesiones"** — RF-01–RF-08
+- [x] **"T-03 · Crear en la base las tablas de usuarios y sesiones"** — RF-01–RF-08
   **Hecho cuando:**
   - Al arrancar con una base vacía aparecen las tablas `usuario`, `spring_session` y `spring_session_attributes`.
   - Si se intenta insertar a mano un correo con mayúsculas o un rol distinto de ADMIN o USUARIO, la base lo rechaza.
   - Al arrancar por segunda vez no hay errores.
 
-- [ ] **T-04 · Crear en la base las tablas de contactos, teléfonos, correos y fotos** — RF-09–RF-14, RF-18
+- [x] **T-04 · Crear en la base las tablas de contactos, teléfonos, correos y fotos** — RF-09–RF-14, RF-18
   **Hecho cuando:**
   - Insertar a mano cualquiera de estos datos falla:
     - un DNI repetido;
