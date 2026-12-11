@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Avatar genérico para los contactos sin foto (RF-14, RF-16) -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+	<rect width="120" height="120" fill="#e6e8eb"/>
+	<circle cx="60" cy="46" r="22" fill="#8c959f"/>
+	<path d="M18 120c0-27 19-44 42-44s42 17 42 44z" fill="#8c959f"/>
+</svg>

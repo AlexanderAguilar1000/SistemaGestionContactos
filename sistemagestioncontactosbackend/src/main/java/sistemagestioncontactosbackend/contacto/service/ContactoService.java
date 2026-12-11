@@ -11,15 +11,19 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import sistemagestioncontactosbackend.comun.RecursoNoEncontradoException;
 import sistemagestioncontactosbackend.comun.ReglaNegocioException;
 import sistemagestioncontactosbackend.comun.ReglaNegocioException.ErrorDeCampo;
+import sistemagestioncontactosbackend.contacto.dto.ContactoDetalle;
 import sistemagestioncontactosbackend.contacto.dto.ContactoForm;
 import sistemagestioncontactosbackend.contacto.dto.CorreoForm;
 import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
 import sistemagestioncontactosbackend.contacto.model.Contacto;
+import sistemagestioncontactosbackend.contacto.model.CorreoContacto;
+import sistemagestioncontactosbackend.contacto.model.Telefono;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
 
-/** Reglas de negocio de los contactos (RF-09 a RF-13). */
+/** Reglas de negocio de los contactos (RF-09 a RF-13 y RF-16). */
 @Service
 public class ContactoService {
 
@@ -91,6 +95,24 @@ public class ContactoService {
 		correos.forEach(contacto::agregarCorreo);
 
 		return repositorio.save(contacto).getId();//guarda en la base de datos
+	}
+
+	/**
+	 * Busca un contacto para mostrarlo (RF-16).
+	 *
+	 * @throws RecursoNoEncontradoException si no existe
+	 */
+	@Transactional(readOnly = true)
+	public ContactoDetalle detalle(Long id) {
+		Contacto contacto = repositorio.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("Contacto no encontrado"));
+		return new ContactoDetalle(contacto.getPrimerNombre(), contacto.getSegundoNombre(),
+				contacto.getApellidoPaterno(), contacto.getApellidoMaterno(), contacto.getDni(),
+				contacto.getTelefonos().stream()
+						.map(Telefono::getNumero)
+						.map(normalizadorTelefono::formatear)
+						.toList(),
+				contacto.getCorreos().stream().map(CorreoContacto::getCorreo).toList());
 	}
 
 	private void validarNombre(String campo, String texto, boolean obligatorio, List<ErrorDeCampo> errores) {

@@ -59,6 +59,19 @@ class NormalizadorTelefonoTest {
 		assertThat(normalizador.normalizar(guardado)).contains(guardado);
 	}
 
+	// Formato para mostrar (T-23, RF-16)
+
+	@ParameterizedTest
+	@CsvSource({
+			"987654321, 987 654 321",
+			"014567890, (01) 456-7890",
+			"044123456, (044) 123-456" })
+	void daFormatoAUnNumeroGuardadoParaMostrarlo(String guardado, String mostrado) {
+		assertThat(normalizador.formatear(guardado)).isEqualTo(mostrado);
+		// Lo que se muestra se puede volver a escribir y da el mismo número
+		assertThat(normalizador.normalizar(mostrado)).contains(guardado);
+	}
+
 	// Rechazos
 
 	@ParameterizedTest

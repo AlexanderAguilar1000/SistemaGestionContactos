@@ -29,6 +29,21 @@ button {
 	padding: 0.4rem 0.6rem;
 }
 
+.foto {
+	width: 7.5rem;
+	height: 7.5rem;
+	border-radius: 50%;
+}
+
+dt {
+	font-weight: 600;
+	margin-top: 0.75rem;
+}
+
+dd {
+	margin: 0;
+}
+
 [role="alert"] {
 	color: #b00020;
 }

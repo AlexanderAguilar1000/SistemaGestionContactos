@@ -43,6 +43,22 @@ public class NormalizadorTelefono {
 		return NACIONAL.matcher(numero).matches() ? Optional.of(numero) : Optional.empty();
 	}
 
+	/**
+	 * Da formato a un número ya normalizado, para mostrarlo: "987 654 321", "(01) 456-7890" o
+	 * "(044) 123-456".
+	 *
+	 * @param numero 9 dígitos, tal como se guarda
+	 */
+	public String formatear(String numero) {
+		if (numero.startsWith("9")) {
+			return numero.substring(0, 3) + " " + numero.substring(3, 6) + " " + numero.substring(6);
+		}
+		// Fijo: el código de área de Lima es 01 y los de provincias tienen un dígito más
+		int area = numero.startsWith("01") ? 2 : 3;
+		int guion = area + (numero.length() - area) / 2;
+		return "(" + numero.substring(0, area) + ") " + numero.substring(area, guion) + "-" + numero.substring(guion);
+	}
+
 	/** Convierte a la forma nacional lo que venía después de +51 o 51. */
 	private Optional<String> sinPrefijo(String resto) {
 		// Un móvil tiene 9 dígitos y ya está completo

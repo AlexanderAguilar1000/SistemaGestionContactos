@@ -140,7 +140,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
     - un DNI ya usado.
   - Las pruebas aceptan el mismo teléfono en dos contactos distintos.
 
-- [ ] **T-23 · Ver el detalle de un contacto** — RF-16
+- [x] **T-23 · Ver el detalle de un contacto** — RF-16
   **Hecho cuando:**
   - Muestra los nombres, el DNI, los teléfonos con formato y los correos, con un avatar genérico.
   - Un id inexistente o `abc` muestra "Contacto no encontrado" con 404, sin detalles técnicos.

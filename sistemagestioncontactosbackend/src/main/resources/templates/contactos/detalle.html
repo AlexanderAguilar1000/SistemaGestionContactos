@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Detalle del contacto</title>
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+	<header th:replace="~{fragmentos/layout :: cabecera}"></header>
+	<main>
+		<h1>Detalle del contacto</h1>
+		<img class="foto" th:src="@{/img/avatar.svg}" alt="Sin foto">
+		<dl>
+			<dt>Primer nombre</dt>
+			<dd th:text="${contacto.primerNombre}"></dd>
+			<dt>Segundo nombre</dt>
+			<dd th:text="${contacto.segundoNombre} ?: '—'"></dd>
+			<dt>Apellido paterno</dt>
+			<dd th:text="${contacto.apellidoPaterno}"></dd>
+			<dt>Apellido materno</dt>
+			<dd th:text="${contacto.apellidoMaterno} ?: '—'"></dd>
+			<dt>DNI</dt>
+			<dd th:text="${contacto.dni}"></dd>
+			<dt>Teléfonos</dt>
+			<dd th:each="telefono : ${contacto.telefonos}" th:text="${telefono}"></dd>
+			<dt>Correos</dt>
+			<dd th:each="correo : ${contacto.correos}" th:text="${correo}"></dd>
+		</dl>
+		<p><a th:href="@{/contactos}">Volver a la lista</a></p>
+	</main>
+</body>
+</html>
