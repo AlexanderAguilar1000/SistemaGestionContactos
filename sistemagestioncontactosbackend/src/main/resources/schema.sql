@@ -31,6 +31,10 @@ CREATE TABLE IF NOT EXISTS spring_session (
     CONSTRAINT spring_session_pk PRIMARY KEY (primary_id)
 );
 
+-- El script oficial usa varchar(100), pero aquí principal_name es el correo, de hasta 254 (RF-01).
+-- Va como ALTER para que también se amplíe en las bases donde la tabla ya existe.
+ALTER TABLE spring_session ALTER COLUMN principal_name TYPE varchar(254);
+
 CREATE UNIQUE INDEX IF NOT EXISTS spring_session_ix1 ON spring_session (session_id);
 CREATE INDEX IF NOT EXISTS spring_session_ix2 ON spring_session (expiry_time);
 CREATE INDEX IF NOT EXISTS spring_session_ix3 ON spring_session (principal_name);

@@ -47,7 +47,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Si faltan las variables o la contraseña es débil, la aplicación no arranca, y el mensaje no muestra la contraseña.
   - Al reiniciar no se crea un segundo ADMIN.
 
-- [ ] **T-08 · Iniciar sesión con correo y contraseña** — RF-01
+- [x] **T-08 · Iniciar sesión con correo y contraseña** — RF-01
   **Hecho cuando:**
   - El ADMIN inicial entra escribiendo su correo en mayúsculas y llega a `/contactos`.
   - Con un correo que no existe, una contraseña incorrecta o un usuario inactivo se ve siempre "Correo o contraseña incorrectos".
