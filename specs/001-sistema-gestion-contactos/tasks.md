@@ -53,7 +53,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Con un correo que no existe, una contraseña incorrecta o un usuario inactivo se ve siempre "Correo o contraseña incorrectos".
   - Si ya hay sesión, `/login` lleva a `/contactos`.
 
-- [ ] **T-09 · Impedir el acceso sin sesión a cualquier ruta** — RF-05
+- [x] **T-09 · Impedir el acceso sin sesión a cualquier ruta** — RF-05
   **Hecho cuando:**
   - Sin sesión, cualquier ruta redirige a `/login`.
   - `/css/app.css` carga sin sesión.
@@ -66,18 +66,18 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Un inicio de sesión correcto reinicia el contador.
   - Los intentos con un correo que no existe no bloquean a nadie.
 
-- [ ] **T-11 · Cerrar sesión** — RF-04
+- [x] **T-11 · Cerrar sesión** — RF-04
   **Hecho cuando:**
   - "Cerrar sesión" lleva al login y la sesión desaparece de `spring_session`.
   - Si se usa de nuevo la cookie vieja, redirige al login.
   - Tras salir, el botón "Atrás" del navegador no muestra datos.
 
-- [ ] **T-12 · Mantener la sesión al cerrar el navegador y al reiniciar el servidor** — RF-03, RNF-04
+- [x] **T-12 · Mantener la sesión al cerrar el navegador y al reiniciar el servidor** — RF-03, RNF-04
   **Hecho cuando:**
   - Tras iniciar sesión hay una fila en `spring_session` con 7 días de inactividad permitidos.
   - Si se reinicia el servidor y se recarga, la persona sigue dentro sin volver a iniciar sesión.
 
-- [ ] **T-13 · Renovar los 7 días de sesión con cada uso** — RF-03, RNF-01
+- [x] **T-13 · Renovar los 7 días de sesión con cada uso** — RF-03, RNF-01
   **Hecho cuando:**
   - Cada respuesta con la sesión iniciada reenvía la cookie con `Max-Age` de 7 días, `HttpOnly` y `SameSite=Lax`, y también `Secure` cuando `COOKIE_SECURE=true`.
   - Una sesión sin uso más allá del plazo, con un plazo reducido para la prueba, redirige al login.

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+	<!-- Cabecera de las páginas con sesión -->
+	<header th:fragment="cabecera">
+		<!-- th:action hace que Thymeleaf añada el token CSRF -->
+		<form th:action="@{/logout}" method="post">
+			<button type="submit">Cerrar sesión</button>
+		</form>
+	</header>
+</body>
+</html>

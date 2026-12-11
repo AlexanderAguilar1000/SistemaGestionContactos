@@ -121,13 +121,13 @@ class AdministradorInicialTest {
 
 	@Test
 	void lasPropiedadesNoMuestranLaContrasenaAlImprimirse() {
-		AppProperties propiedades = new AppProperties(new AppProperties.Admin(NOMBRE, CORREO, CONTRASENA));
+		AppProperties propiedades = new AppProperties(new AppProperties.Admin(NOMBRE, CORREO, CONTRASENA), true);
 
 		assertThat(propiedades.toString()).doesNotContain(CONTRASENA).doesNotContain(CORREO);
 	}
 
 	private void crear(String nombre, String correo, String contrasena) {
-		AppProperties propiedades = new AppProperties(new AppProperties.Admin(nombre, correo, contrasena));
+		AppProperties propiedades = new AppProperties(new AppProperties.Admin(nombre, correo, contrasena), true);
 		new AdministradorInicial(usuarios, new PoliticaContrasena(), cifrador, propiedades).run(null);
 	}
 
