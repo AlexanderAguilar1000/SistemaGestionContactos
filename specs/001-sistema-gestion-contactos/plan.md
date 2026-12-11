@@ -212,7 +212,7 @@ Todas las respuestas son HTML (Thymeleaf), salvo la foto. Todos los `POST` exige
 - **RF-03:**
   - Spring Session JDBC con `spring.session.timeout=7d`. El vencimiento se cuenta desde el último uso.
   - La cookie es persistente, con `Max-Age=7d`.
-  - Spring Session no vuelve a enviar la cookie si el ID no cambia, así que `SesionConfig` define un `HttpSessionIdResolver` propio que la reenvía en cada respuesta autenticada. Así el navegador también renueva los 7 días.
+  - Spring Session no vuelve a enviar la cookie si el ID no cambia, así que un filtro (`RenovacionDeSesionFilter`) la reenvía en cada respuesta autenticada. La cookie se define en `SesionConfig`. Así el navegador también renueva los 7 días.
   - Como las sesiones están en PostgreSQL, sobreviven al reinicio del servidor.
 - **RF-04:** logout por `POST` con CSRF, `invalidateHttpSession`, borrado de la sesión en la base y `deleteCookies`. Spring Security ya envía cabeceras `Cache-Control: no-store`, así que "Atrás" no muestra datos tras salir.
 - **RF-05:**

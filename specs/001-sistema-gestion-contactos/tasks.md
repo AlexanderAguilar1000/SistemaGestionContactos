@@ -105,7 +105,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
 
 ## Fase 2 · Contactos
 
-- [ ] **T-18 · Limpiar y validar nombres y apellidos** — RF-10
+- [x] **T-18 · Limpiar y validar nombres y apellidos** — RF-10
   **Hecho cuando:**
   - "  José   María " se guarda como "José María".
   - Se aceptan tildes, ñ, ü, apóstrofe y guion.

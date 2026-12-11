@@ -28,14 +28,16 @@ class RenovacionDeSesionFilter extends OncePerRequestFilter {
 		this.cookie = cookie;
 	}
 
+//Se ejcuta en cada petición que pasa por seguridad se (Crear cookie)
+//renovar 7 dias la sesión 
 	@Override
 	protected void doFilterInternal(HttpServletRequest peticion, HttpServletResponse respuesta, FilterChain cadena)
 			throws ServletException, IOException {
-		// Pedir la sesión ya renueva su plazo en la base
-		HttpSession sesion = peticion.getSession(false);
+		// Pedir la sesión que tiene una duración de 7 días 
+		HttpSession sesion = peticion.getSession(false);//dame la sesion , pero no crees un una si es que no existe 
 		if (sesion != null && SecurityContextHolder.getContext().getAuthentication() != null) {
 			// Antes de continuar: después, la respuesta puede estar ya enviada
-			cookie.writeCookieValue(new CookieValue(peticion, respuesta, sesion.getId()));
+			cookie.writeCookieValue(new CookieValue(peticion, respuesta, sesion.getId()));//se guarda en cookie 
 		}
 		cadena.doFilter(peticion, respuesta);
 	}
