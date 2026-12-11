@@ -111,7 +111,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Se aceptan tildes, ñ, ü, apóstrofe y guion.
   - Se rechazan los dígitos, un campo solo con espacios y un texto de 51 caracteres.
 
-- [ ] **T-19 · Validar y normalizar teléfonos peruanos** — RF-12
+- [x] **T-19 · Validar y normalizar teléfonos peruanos** — RF-12
   **Hecho cuando:**
   - Estas entradas se guardan así:
 
@@ -123,15 +123,15 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
 
   - Se rechazan un móvil que empieza en 8 y un fijo sin código de área.
 
-- [ ] **T-20 · Validar correos de contacto** — RF-13
+- [x] **T-20 · Validar correos de contacto** — RF-13
   **Hecho cuando:**
   - `Ana@Ejemplo.PE` se guarda en minúsculas.
   - Se rechazan un correo sin `@`, uno con un dominio sin punto y uno de más de 254 caracteres.
 
-- [ ] **T-21 · Generar el texto de búsqueda sin tildes** — RF-15
+- [x] **T-21 · Generar el texto de búsqueda sin tildes** — RF-15
   **Hecho cuando:** "María Quispe Ñahui" produce "maria quispe nahui", y la misma palabra escrita con la tilde unida a la letra o como carácter aparte da el mismo resultado.
 
-- [ ] **T-22 · Aplicar las reglas de negocio al guardar un contacto** — RF-09, RF-11, RF-12, RF-13
+- [x] **T-22 · Aplicar las reglas de negocio al guardar un contacto** — RF-09, RF-11, RF-12, RF-13
   **Hecho cuando:**
   - Las pruebas rechazan, cada uno con el mensaje de la spec:
     - un contacto sin teléfonos o sin correos;

@@ -1,12 +1,15 @@
 package sistemagestioncontactosbackend.contacto.service;
 
 import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
-/** Limpia y valida los nombres y apellidos de un contacto (RF-10). */
+/** Limpia y valida los nombres y apellidos de un contacto (RF-10) y genera su texto de búsqueda (RF-15). */
 @Component
 public class NormalizadorTexto {
 
@@ -17,6 +20,9 @@ public class NormalizadorTexto {
 
 	/** Letras del alfabeto latino, espacio, apóstrofe (recto o curvo) y guion. */
 	private static final Pattern CARACTERES_PERMITIDOS = Pattern.compile("[[\\p{IsLatin}&&\\p{L}] '’\\-]+");
+
+	/** Marcas que acompañan a una letra: tildes, diéresis y la virgulilla de la ñ. */
+	private static final Pattern MARCAS = Pattern.compile("\\p{M}+");
 
 	private static final String MENSAJE_OBLIGATORIO = "Este campo es obligatorio";
 
@@ -30,6 +36,7 @@ public class NormalizadorTexto {
 	 *
 	 * @return el texto limpio, o una cadena vacía si no había contenido
 	 */
+	//QUITA ESPACIOS del texto que envia el usuario
 	public String limpiar(String texto) {
 		if (texto == null) {
 			return "";
@@ -37,6 +44,26 @@ public class NormalizadorTexto {
 		String unido = Normalizer.normalize(texto, Normalizer.Form.NFC);
 		// Primero se convierten todos los espacios en el normal, y así strip() quita los de los extremos
 		return ESPACIOS.matcher(unido).replaceAll(" ").strip();
+	}
+
+	/**
+	 * Prepara un texto para compararlo al buscar: en minúsculas y sin tildes (RF-15). Sirve tanto para los
+	 * nombres y apellidos que se guardan como para el término que se escribe al buscar.
+	 *
+	 * @param partes uno o varios textos; los vacíos o nulos se omiten
+	 * @return las partes limpias separadas por un espacio, o una cadena vacía si no había contenido
+	 */
+	public String textoDeBusqueda(String... partes) {
+		if (partes == null) {
+			return "";
+		}
+		String junto = Arrays.stream(partes)
+				.map(this::limpiar)
+				.filter(parte -> !parte.isEmpty())
+				.collect(Collectors.joining(" "));
+		// La forma NFD separa cada letra de sus marcas ("é" pasa a "e" más el acento) y así se pueden quitar
+		String separado = Normalizer.normalize(junto, Normalizer.Form.NFD);
+		return MARCAS.matcher(separado).replaceAll("").toLowerCase(Locale.ROOT);
 	}
 
 	/**

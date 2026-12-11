@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-/** Limpieza y validación de nombres y apellidos (T-18, RF-10). */
+/** Limpieza y validación de nombres y apellidos (T-18, RF-10) y texto de búsqueda (T-21, RF-15). */
 class NormalizadorTextoTest {
 
 	private static final String MENSAJE_OBLIGATORIO = "Este campo es obligatorio";
@@ -104,6 +105,49 @@ class NormalizadorTextoTest {
 	@Test
 	void validaTambienElContenidoDeUnCampoOpcional() {
 		assertThat(normalizador.validarNombre("María3", false)).contains(MENSAJE_CARACTERES);
+	}
+
+	// Texto de búsqueda (T-21, RF-15)
+
+	@Test
+	void generaElTextoEnMinusculasYSinTildes() {
+		assertThat(normalizador.textoDeBusqueda("María Quispe Ñahui")).isEqualTo("maria quispe nahui");
+	}
+
+	@Test
+	void daElMismoResultadoConLaTildeUnidaOComoCaracterAparte() {
+		// "María" lleva la í completa; "María" lleva una i y el acento suelto
+		assertThat(normalizador.textoDeBusqueda("María"))
+				.isEqualTo(normalizador.textoDeBusqueda("María"))
+				.isEqualTo("maria");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "PÉREZ, perez", "Güemes, guemes", "ÑAHUI, nahui", "Àlvaro, alvaro", "D'Angelo, d'angelo",
+			"Pérez-Gil, perez-gil" })
+	void quitaCualquierMarcaYConservaElRestoDeLosSignos(String texto, String esperado) {
+		assertThat(normalizador.textoDeBusqueda(texto)).isEqualTo(esperado);
+	}
+
+	@Test
+	void uneLosNombresYApellidosSaltandoLosQueEstanVacios() {
+		assertThat(normalizador.textoDeBusqueda("  María ", null, "Quispe", "   ")).isEqualTo("maria quispe");
+	}
+
+	@Test
+	void cabeEnLaColumnaConLosCuatroCamposAlMaximo() {
+		// La columna texto_busqueda admite 210 caracteres. İ es la I con punto, la única letra que
+		// podría ocupar más al pasar a minúsculas
+		String campo = "İ".repeat(50);
+
+		assertThat(normalizador.textoDeBusqueda(campo, campo, campo, campo)).hasSize(203);
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@ValueSource(strings = { "   " })
+	void daUnTextoVacioSiNoHayContenido(String texto) {
+		assertThat(normalizador.textoDeBusqueda(texto)).isEmpty();
 	}
 
 }

@@ -1,0 +1,157 @@
+package sistemagestioncontactosbackend.contacto.service;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Pattern;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import sistemagestioncontactosbackend.comun.ReglaNegocioException;
+import sistemagestioncontactosbackend.comun.ReglaNegocioException.ErrorDeCampo;
+import sistemagestioncontactosbackend.contacto.dto.ContactoForm;
+import sistemagestioncontactosbackend.contacto.dto.CorreoForm;
+import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
+import sistemagestioncontactosbackend.contacto.model.Contacto;
+import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
+
+/** Reglas de negocio de los contactos (RF-09 a RF-13). */
+@Service
+public class ContactoService {
+
+	private static final int MAXIMO_TELEFONOS = 5;
+
+	private static final int MAXIMO_CORREOS = 5;
+
+	private static final Pattern DNI = Pattern.compile("[0-9]{8}");
+
+	private final ContactoRepository repositorio;
+
+	private final NormalizadorTexto normalizadorTexto;
+
+	private final NormalizadorTelefono normalizadorTelefono;
+
+	private final NormalizadorCorreo normalizadorCorreo;
+
+	public ContactoService(ContactoRepository repositorio, NormalizadorTexto normalizadorTexto,
+			NormalizadorTelefono normalizadorTelefono, NormalizadorCorreo normalizadorCorreo) {
+		this.repositorio = repositorio;
+		this.normalizadorTexto = normalizadorTexto;
+		this.normalizadorTelefono = normalizadorTelefono;
+		this.normalizadorCorreo = normalizadorCorreo;
+	}
+
+	/**
+	 * Valida y guarda un contacto nuevo con sus teléfonos y correos.
+	 *
+	 * @return el id del contacto guardado
+	 * @throws ReglaNegocioException con todos los errores encontrados; en ese caso no se guarda nada
+	 */
+	@Transactional
+	public Long crear(ContactoForm formulario) {
+		List<ErrorDeCampo> errores = new ArrayList<>();
+
+		validarNombre("primerNombre", formulario.getPrimerNombre(), true, errores);
+		validarNombre("segundoNombre", formulario.getSegundoNombre(), false, errores);
+		validarNombre("apellidoPaterno", formulario.getApellidoPaterno(), true, errores);
+		validarNombre("apellidoMaterno", formulario.getApellidoMaterno(), false, errores);
+		validarDni(formulario.getDni(), errores);
+
+//valida la lista con la cantidad de telefonos y correos que envia el usuario 
+		Set<String> telefonos = validarLista(
+				formulario.getTelefonos().stream().map(TelefonoForm::getNumero).toList(),
+				normalizadorTelefono::normalizar, MAXIMO_TELEFONOS,
+				new MensajesDeLista("telefonos", "numero", "Ingresa al menos un teléfono", "Máximo 5 teléfonos",
+						"Teléfono no válido", "Este teléfono está repetido"),
+				errores);
+		Set<String> correos = validarLista(
+				formulario.getCorreos().stream().map(CorreoForm::getCorreo).toList(),
+				normalizadorCorreo::normalizar, MAXIMO_CORREOS,
+				new MensajesDeLista("correos", "correo", "Ingresa al menos un correo", "Máximo 5 correos",
+						"Correo no válido", "Este correo está repetido"),
+				errores);
+
+		if (!errores.isEmpty()) {// esto devuelve si los errores no hay , pero con ! adelante sice sis hay errores mostrar que no cumple las reglas de negocio
+			throw new ReglaNegocioException(errores);
+		}
+
+		String primerNombre = normalizadorTexto.limpiar(formulario.getPrimerNombre());
+		String segundoNombre = opcional(formulario.getSegundoNombre());
+		String apellidoPaterno = normalizadorTexto.limpiar(formulario.getApellidoPaterno());
+		String apellidoMaterno = opcional(formulario.getApellidoMaterno());
+
+		Contacto contacto = new Contacto(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno,
+				formulario.getDni(), normalizadorTexto.textoDeBusqueda(primerNombre, segundoNombre,
+						apellidoPaterno, apellidoMaterno));
+		telefonos.forEach(contacto::agregarTelefono);
+		correos.forEach(contacto::agregarCorreo);
+
+		return repositorio.save(contacto).getId();//guarda en la base de datos
+	}
+
+	private void validarNombre(String campo, String texto, boolean obligatorio, List<ErrorDeCampo> errores) {
+		normalizadorTexto.validarNombre(texto, obligatorio)
+				.ifPresent(mensaje -> errores.add(new ErrorDeCampo(campo, mensaje)));
+	}
+
+	/** El DNI no se limpia: con espacios también se rechaza (RF-11). */
+	private void validarDni(String dni, List<ErrorDeCampo> errores) {
+		if (dni == null || !DNI.matcher(dni).matches()) {
+			errores.add(new ErrorDeCampo("dni", "El DNI debe tener 8 dígitos"));
+		}
+		else if (repositorio.existsByDni(dni)) {
+			errores.add(new ErrorDeCampo("dni", "Ya existe un contacto con ese DNI"));
+		}
+	}
+
+	/** Nombres de campo y mensajes de una lista del formulario (teléfonos o correos). */
+	private record MensajesDeLista(String lista, String campo, String vacia, String demasiados, String noValido,
+			String repetido) {
+	}
+
+	/**
+	 * Aplica a los teléfonos o a los correos las reglas comunes: las filas vacías se ignoran, debe haber
+	 * entre 1 y el máximo, y cada valor debe ser válido y no repetirse una vez normalizado.
+	 *
+	 * @return los valores normalizados, en el orden en que se escribieron
+	 */
+	private Set<String> validarLista(List<String> filas, Function<String, Optional<String>> normalizar, int maximo,
+			MensajesDeLista mensajes, List<ErrorDeCampo> errores) {
+		Set<String> valores = new LinkedHashSet<>();
+		int escritas = 0;
+		// El índice es el de la fila del formulario, para mostrar el error junto a ella
+		for (int fila = 0; fila < filas.size(); fila++) {
+			String texto = filas.get(fila);
+			if (normalizadorTexto.limpiar(texto).isEmpty()) {
+				continue;
+			}
+			escritas++;
+			String campo = mensajes.lista() + "[" + fila + "]." + mensajes.campo();
+			Optional<String> valor = normalizar.apply(texto);
+			if (valor.isEmpty()) {
+				errores.add(new ErrorDeCampo(campo, mensajes.noValido()));
+			}
+			else if (!valores.add(valor.get())) {
+				errores.add(new ErrorDeCampo(campo, mensajes.repetido()));
+			}
+		}
+		if (escritas == 0) {
+			errores.add(new ErrorDeCampo(mensajes.lista(), mensajes.vacia()));
+		}
+		else if (escritas > maximo) {
+			errores.add(new ErrorDeCampo(mensajes.lista(), mensajes.demasiados()));
+		}
+		return valores;
+	}
+
+	/** Un campo opcional sin contenido se guarda como null. */
+	private String opcional(String texto) {
+		String limpio = normalizadorTexto.limpiar(texto);
+		return limpio.isEmpty() ? null : limpio;
+	}
+
+}
