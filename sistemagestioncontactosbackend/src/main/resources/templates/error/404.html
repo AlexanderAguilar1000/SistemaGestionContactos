@@ -1,16 +1,14 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>No encontrado</title>
-	<link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragmentos/layout :: head('No encontrado')}"></head>
 <body>
-	<main>
-		<!-- Spring Boot usa esta página para cualquier 404, y entonces no hay mensaje -->
-		<h1 th:text="${mensaje} ?: 'Página no encontrada'">Página no encontrada</h1>
-		<p><a th:href="@{/contactos}">Volver a la lista</a></p>
+	<!-- Con mensaje (contacto que no existe) hay sesión y se muestra la cabecera.
+	     Spring Boot usa esta misma página para cualquier otro 404, y entonces no hay mensaje -->
+	<th:block th:if="${mensaje != null}">
+		<header th:replace="~{fragmentos/layout :: cabecera('contactos')}"></header>
+	</th:block>
+	<main class="page">
+		<section th:replace="~{fragmentos/ui :: estadoPagina(${mensaje != null} ? 'user-x' : 'file-question', ${mensaje} ?: 'Página no encontrada')}"></section>
 	</main>
 </body>
 </html>

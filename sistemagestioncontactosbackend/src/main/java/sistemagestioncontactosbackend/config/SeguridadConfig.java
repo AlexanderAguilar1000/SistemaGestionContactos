@@ -26,14 +26,12 @@ public class SeguridadConfig {
 				// Renueva la cookie en cada uso (RF-03). Va después del cierre de sesión,
 				// para no volver a enviar una cookie que se acaba de borrar
 				.addFilterAfter(new RenovacionDeSesionFilter(cookieDeSesion), LogoutFilter.class)
-				.authorizeHttpRequests(rutas -> rutas  
-				        //para todo necesitas ingresar sección , pero para el login no . sino como ingresas
-						// si ocurre un error , hace una segunda petición a /error , entonces aqui estoy permitiendo 
-						//eso porque sino no lo dejaria , ya que necesita iniciar sección . Esto permite mostrar el error real al usuario porque, sucedio el error muestra 
-						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+				.authorizeHttpRequests(rutas -> rutas  //Quien puede entra 
+				        
+						.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()//pueden entra los avisos de error
 						// Lo único público: el login y sus hojas de estilo
-						.requestMatchers("/login", "/css/**").permitAll()
-						.anyRequest().authenticated())
+						.requestMatchers("/login", "/css/**").permitAll()//el login y estilos CSS 
+						.anyRequest().authenticated())//para todos exige session 
 				.formLogin(formulario -> formulario //como se inicia sección  
 						.loginPage("/login") //primero te lleva a la página de login y llama a la función login
 						// para autentificar si es correcto puede acceder a la tabla contactos  y si falla vuelve al login con error 

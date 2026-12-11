@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Piezas de interfaz que se repiten en varias páginas -->
+<body>
+
+	<!-- Alerta. tipo: error | exito | aviso. icono: nombre de un fragmento de fragmentos/iconos.
+	     Los errores se anuncian como alerta; el resto, como estado. -->
+	<div th:fragment="alerta(tipo, icono, texto)"
+	     th:attr="role=${tipo == 'error'} ? 'alert' : 'status'"
+	     th:class="'alert alert--' + ${tipo}">
+		<svg th:replace="~{fragmentos/iconos :: __${icono}__}"></svg>
+		<p th:text="${texto}"></p>
+	</div>
+
+	<!-- Avatar. Sin foto (src nulo) muestra el avatar genérico. tamano: sm | lg -->
+	<img th:fragment="avatar(src, nombre, tamano)"
+	     th:src="${src != null} ? ${src} : @{/img/avatar.svg}"
+	     th:alt="${src != null} ? 'Foto de ' + ${nombre} : 'Sin foto'"
+	     th:class="'avatar avatar--' + ${tamano}">
+
+	<!-- Estado de página completa (por ejemplo, un 404). Lleva el h1 de la página. -->
+	<section th:fragment="estadoPagina(icono, titulo)" class="estado estado--pagina">
+		<svg th:replace="~{fragmentos/iconos :: __${icono}__}"></svg>
+		<h1 th:text="${titulo}"></h1>
+		<a th:href="@{/contactos}" class="btn btn--secondary">Volver a la lista</a>
+	</section>
+
+</body>
+</html>

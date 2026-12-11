@@ -1,12 +1,35 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
+<!-- Cabecera de documento y cabecera de página compartidas -->
+<head th:fragment="head(titulo)">
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title th:text="${titulo} + ' · Gestor de Contactos'">Gestor de Contactos</title>
+	<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-	<!-- Cabecera de las páginas con sesión -->
-	<header th:fragment="cabecera">
-		<!-- th:action hace que Thymeleaf añada el token CSRF -->
-		<form th:action="@{/logout}" method="post">
-			<button type="submit">Cerrar sesión</button>
-		</form>
+	<!-- Cabecera de las páginas con sesión. activa: la sección que se está viendo (contactos).
+	     El enlace "Usuarios" solo para ADMIN se añade con la gestión de usuarios (RF-05, RF-07). -->
+	<header class="app-header" th:fragment="cabecera(activa)">
+		<div class="app-header__interior">
+			<a th:href="@{/contactos}" class="marca">
+				<span class="brand-mark" aria-hidden="true">HNC</span>
+				<span>Gestor de Contactos</span>
+			</a>
+
+			<nav aria-label="Principal" class="app-nav">
+				<a th:href="@{/contactos}" class="app-nav__enlace"
+				   th:attr="aria-current=${activa == 'contactos'} ? 'page'">Contactos</a>
+			</nav>
+
+			<!-- th:action hace que Thymeleaf añada el token CSRF -->
+			<form th:action="@{/logout}" method="post">
+				<button type="submit" class="btn btn--secondary btn--sm">
+					<svg th:replace="~{fragmentos/iconos :: log-out}"></svg>
+					Cerrar sesión
+				</button>
+			</form>
+		</div>
 	</header>
 </body>
 </html>

@@ -1,33 +1,63 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Detalle del contacto</title>
-	<link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragmentos/layout :: head('Detalle del contacto')}"></head>
 <body>
-	<header th:replace="~{fragmentos/layout :: cabecera}"></header>
-	<main>
-		<h1>Detalle del contacto</h1>
-		<img class="foto" th:src="@{/img/avatar.svg}" alt="Sin foto">
-		<dl>
-			<dt>Primer nombre</dt>
-			<dd th:text="${contacto.primerNombre}"></dd>
-			<dt>Segundo nombre</dt>
-			<dd th:text="${contacto.segundoNombre} ?: '—'"></dd>
-			<dt>Apellido paterno</dt>
-			<dd th:text="${contacto.apellidoPaterno}"></dd>
-			<dt>Apellido materno</dt>
-			<dd th:text="${contacto.apellidoMaterno} ?: '—'"></dd>
-			<dt>DNI</dt>
-			<dd th:text="${contacto.dni}"></dd>
-			<dt>Teléfonos</dt>
-			<dd th:each="telefono : ${contacto.telefonos}" th:text="${telefono}"></dd>
-			<dt>Correos</dt>
-			<dd th:each="correo : ${contacto.correos}" th:text="${correo}"></dd>
-		</dl>
-		<p><a th:href="@{/contactos}">Volver a la lista</a></p>
+	<a href="#contenido" class="skip-link">Ir al contenido</a>
+	<header th:replace="~{fragmentos/layout :: cabecera('contactos')}"></header>
+	<main id="contenido" class="page">
+		<div class="stack">
+			<article class="card detalle" aria-labelledby="titulo-contacto">
+				<header class="detalle__cabecera">
+					<!-- Sin foto, el avatar genérico. La foto llega con RF-14 -->
+					<img th:replace="~{fragmentos/ui :: avatar(null, ${contacto.nombreCompleto}, 'lg')}">
+					<h1 id="titulo-contacto" class="detalle__titulo" th:text="${contacto.nombreCompleto}"></h1>
+				</header>
+
+				<dl class="datos">
+					<div class="datos__item">
+						<dt>Primer nombre</dt>
+						<dd th:text="${contacto.primerNombre}"></dd>
+					</div>
+					<div class="datos__item">
+						<dt>Segundo nombre</dt>
+						<dd th:text="${contacto.segundoNombre} ?: '—'"></dd>
+					</div>
+					<div class="datos__item">
+						<dt>Apellido paterno</dt>
+						<dd th:text="${contacto.apellidoPaterno}"></dd>
+					</div>
+					<div class="datos__item">
+						<dt>Apellido materno</dt>
+						<dd th:text="${contacto.apellidoMaterno} ?: '—'"></dd>
+					</div>
+					<div class="datos__item">
+						<dt>DNI</dt>
+						<dd th:text="${contacto.dni}"></dd>
+					</div>
+					<div class="datos__item datos__item--ancho">
+						<dt>Teléfonos</dt>
+						<dd>
+							<ul class="datos__lista">
+								<li th:each="telefono : ${contacto.telefonos}" th:text="${telefono}"></li>
+							</ul>
+						</dd>
+					</div>
+					<div class="datos__item datos__item--ancho">
+						<dt>Correos</dt>
+						<dd>
+							<ul class="datos__lista">
+								<li th:each="correo : ${contacto.correos}" th:text="${correo}"></li>
+							</ul>
+						</dd>
+					</div>
+				</dl>
+
+				<!-- Los botones Editar y Eliminar se añaden con RF-17 y RF-18 -->
+				<footer class="acciones-pie">
+					<a th:href="@{/contactos}" class="btn btn--secondary">Volver a la lista</a>
+				</footer>
+			</article>
+		</div>
 	</main>
 </body>
 </html>

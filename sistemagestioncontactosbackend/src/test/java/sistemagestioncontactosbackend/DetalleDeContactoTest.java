@@ -61,6 +61,7 @@ class DetalleDeContactoTest {
 				.andExpect(status().isOk())
 				.andExpect(view().name("contactos/detalle"))
 				.andExpect(content().string(allOf(
+						containsString("María Elena Quispe Ñahui"),
 						containsString("María"), containsString("Elena"),
 						containsString("Quispe"), containsString("Ñahui"),
 						containsString("00000231"),

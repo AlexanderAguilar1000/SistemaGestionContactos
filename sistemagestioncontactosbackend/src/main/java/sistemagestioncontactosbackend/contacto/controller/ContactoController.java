@@ -25,7 +25,8 @@ public class ContactoController {
 	/** Detalle de un contacto (RF-16). */
 	@GetMapping("/contactos/{id}")
 	public String detalle(@PathVariable Long id, Model modelo) {
-		modelo.addAttribute("contacto", servicio.detalle(id));
+		modelo.addAttribute("contacto", servicio.detalle(id));//esto permite enviar del controlador a la vista un objeto , pero lo hace
+		                                                      //con una etiqueta .entonces en la vista pongo contacto y este tendra acceso al objeto ContactoDetalle
 		return "contactos/detalle";
 	}
 

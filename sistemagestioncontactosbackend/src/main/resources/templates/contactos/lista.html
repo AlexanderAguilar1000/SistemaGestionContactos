@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Contactos</title>
-	<link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragmentos/layout :: head('Contactos')}"></head>
 <body>
-	<header th:replace="~{fragmentos/layout :: cabecera}"></header>
-	<main>
-		<h1>Contactos</h1>
+	<a href="#contenido" class="skip-link">Ir al contenido</a>
+	<header th:replace="~{fragmentos/layout :: cabecera('contactos')}"></header>
+	<main id="contenido" class="page">
+		<div class="stack">
+			<div class="encabezado">
+				<h1>Contactos</h1>
+			</div>
+			<!-- La tabla, el buscador y la paginación llegan con la lista (RF-15) -->
+		</div>
 	</main>
 </body>
 </html>

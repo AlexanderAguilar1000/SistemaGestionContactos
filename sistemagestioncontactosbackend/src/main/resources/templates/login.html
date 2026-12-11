@@ -1,29 +1,35 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Iniciar sesión</title>
-	<link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
+<head th:replace="~{fragmentos/layout :: head('Iniciar sesión')}"></head>
 <body>
-	<main>
-		<h1>Iniciar sesión</h1>
+	<main class="login">
+		<section class="card login__tarjeta" aria-labelledby="titulo-login">
+			<!--CABECERA-->
+			<div class="login__cabecera">
+				<span class="brand-mark brand-mark--grande" aria-hidden="true">HNC</span>
+				<p class="login__marca">Gestor de Contactos</p>
+				<h1 id="titulo-login" class="login__titulo">Iniciar sesión</h1>
+			</div>
 
-		<p th:if="${param.error}" role="alert">Correo o contraseña incorrectos</p>
+			<!-- MUESTRA EL FALLO Un solo mensaje para cualquier fallo: no se revela qué dato falló (RF-01).
+			     La condición va en un th:block porque th:replace pesa más que th:if en el mismo elemento -->
+			<th:block th:if="${param.error}">
+				<div th:replace="~{fragmentos/ui :: alerta('error', 'circle-alert', 'Correo o contraseña incorrectos')}"></div>
+			</th:block>
 
-		<!-- th:action hace que Thymeleaf añada el token CSRF -->
-		<form th:action="@{/login}" method="post">
-			<p>
-				<label for="username">Correo</label>
-				<input type="email" id="username" name="username" autocomplete="username" required autofocus>
-			</p>
-			<p>
-				<label for="password">Contraseña</label>
-				<input type="password" id="password" name="password" autocomplete="current-password" required>
-			</p>
-			<button type="submit">Entrar</button>
-		</form>
+			<!-- th:action hace que Thymeleaf añada el token CSRF -->
+			<form class="login__form" th:action="@{/login}" method="post">
+				<div class="campo">
+					<label for="username" class="campo__etiqueta">Correo<span class="campo__requerido" aria-hidden="true">*</span></label>
+					<input type="email" id="username" name="username" class="input" autocomplete="username" required autofocus>
+				</div>
+				<div class="campo">
+					<label for="password" class="campo__etiqueta">Contraseña<span class="campo__requerido" aria-hidden="true">*</span></label>
+					<input type="password" id="password" name="password" class="input" autocomplete="current-password" required>
+				</div>
+				<button type="submit" class="btn btn--primary btn--bloque">Entrar</button>
+			</form>
+		</section>
 	</main>
 </body>
 </html>

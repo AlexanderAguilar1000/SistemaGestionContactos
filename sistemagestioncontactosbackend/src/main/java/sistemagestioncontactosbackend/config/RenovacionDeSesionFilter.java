@@ -34,7 +34,8 @@ class RenovacionDeSesionFilter extends OncePerRequestFilter {
 	protected void doFilterInternal(HttpServletRequest peticion, HttpServletResponse respuesta, FilterChain cadena)
 			throws ServletException, IOException {
 		// Pedir la sesión que tiene una duración de 7 días 
-		HttpSession sesion = peticion.getSession(false);//dame la sesion , pero no crees un una si es que no existe 
+		HttpSession sesion = peticion.getSession(false);//busca la sección el cookie
+		//si hay sesion y hay un usuario autenticado , 
 		if (sesion != null && SecurityContextHolder.getContext().getAuthentication() != null) {
 			// Antes de continuar: después, la respuesta puede estar ya enviada
 			cookie.writeCookieValue(new CookieValue(peticion, respuesta, sesion.getId()));//se guarda en cookie 
