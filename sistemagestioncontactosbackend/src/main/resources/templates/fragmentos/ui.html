@@ -18,6 +18,25 @@
 	     th:alt="${src != null} ? 'Foto de ' + ${nombre} : 'Sin foto'"
 	     th:class="'avatar avatar--' + ${tamano}">
 
+	<!-- Campo de texto de un formulario con th:object. campo: nombre de la propiedad. El error, si lo hay,
+	     sale junto al campo. requerido solo pone el asterisco: la regla la aplica el servidor. -->
+		 <!--funciona asi <div th:replace="~{fragmentos/ui :: campoTexto('Primer nombre', 'primerNombre', true)}"></div>-->
+		<!--RESUMEN REPRESENTA LOS CAMPOS QUE SE VEN EN EL FORMULARIO EL ENUNCIADO , LO QUE PONE EL USUARIO Y SI ES OBLIGATORIO O NO -->
+		 <!--el primero es la etiqueta , el texto que ve el usuario sobre la casilla -->
+		 <!--campo El nombre de la propiedad de ContactoForm a la que se enlaza ejemplo 'primerNombre' -->
+		 <!--requerido	true	Si es true, se muestra un asterisco -->
+	<div th:fragment="campoTexto(etiqueta, campo, requerido)" class="campo">
+		<label th:for="${campo}" class="campo__etiqueta">
+			<span th:text="${etiqueta}"></span><span th:if="${requerido}" class="campo__requerido" aria-hidden="true">*</span>
+		</label>
+		<input type="text" class="input" autocomplete="off" th:field="*{__${campo}__}"
+		       th:attr="aria-invalid=${#fields.hasErrors(campo)} ? 'true'">
+		<p th:if="${#fields.hasErrors(campo)}" class="campo__error">
+			<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+			<span th:errors="*{__${campo}__}"></span>
+		</p>
+	</div>
+
 	<!-- Estado de página completa (por ejemplo, un 404). Lleva el h1 de la página. -->
 	<section th:fragment="estadoPagina(icono, titulo)" class="estado estado--pagina">
 		<svg th:replace="~{fragmentos/iconos :: __${icono}__}"></svg>

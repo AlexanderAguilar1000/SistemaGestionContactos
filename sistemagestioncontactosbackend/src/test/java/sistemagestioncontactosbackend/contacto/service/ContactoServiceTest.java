@@ -1,6 +1,7 @@
 package sistemagestioncontactosbackend.contacto.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
@@ -20,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import sistemagestioncontactosbackend.comun.ReglaNegocioException;
 import sistemagestioncontactosbackend.comun.ReglaNegocioException.ErrorDeCampo;
@@ -42,6 +44,33 @@ class ContactoServiceTest {
 	@BeforeEach
 	void elRepositorioDevuelveLoQueGuarda() {
 		when(repositorio.save(any(Contacto.class))).thenAnswer(llamada -> llamada.getArgument(0));
+	}
+
+	// Registro simultáneo del mismo DNI (T-25, RF-11): la restricción UNIQUE de la base es la garantía final
+
+	@Test
+	void siLaBaseRechazaElDniPorUnRegistroSimultaneoDaElMismoMensajeSinMostrarElDni() {
+		// La comprobación previa no ve el contacto de la otra persona, pero la base sí lo rechaza al guardar
+		when(repositorio.existsByDni("01234567")).thenReturn(false);
+		when(repositorio.save(any(Contacto.class))).thenThrow(new DataIntegrityViolationException(
+				"duplicate key value violates unique constraint \"uq_contacto_dni\" Key (dni)=(01234567)"));
+
+		ReglaNegocioException rechazo = catchThrowableOfType(ReglaNegocioException.class,
+				() -> servicio.crear(formularioValido()));
+
+		assertThat(rechazo).isNotNull();
+		assertThat(rechazo.getErrores())
+				.containsExactly(new ErrorDeCampo("dni", "Ya existe un contacto con ese DNI"));
+		assertThat(rechazo).hasMessageNotContaining("01234567").hasNoCause();
+	}
+
+	@Test
+	void otroErrorDeIntegridadQueNoEsElDniNoSeDisfrazaDeDniRepetido() {
+		when(repositorio.save(any(Contacto.class))).thenThrow(new DataIntegrityViolationException(
+				"violates check constraint \"ck_telefono_numero\""));
+
+		assertThatThrownBy(() -> servicio.crear(formularioValido()))
+				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
 	// Casos válidos

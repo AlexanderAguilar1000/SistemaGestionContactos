@@ -6,6 +6,11 @@
 	<header th:replace="~{fragmentos/layout :: cabecera('contactos')}"></header>
 	<main id="contenido" class="page">
 		<div class="stack">
+			<!-- Aviso de la operación anterior (registro, edición...), si lo hay. La condición va en un
+			     th:block porque th:replace pesa más que th:if en el mismo elemento -->
+			<th:block th:if="${aviso}">
+				<div th:replace="~{fragmentos/ui :: alerta('exito', 'circle-check', ${aviso})}"></div>
+			</th:block>
 			<article class="card detalle" aria-labelledby="titulo-contacto">
 				<header class="detalle__cabecera">
 					<!-- Sin foto, el avatar genérico. La foto llega con RF-14 -->

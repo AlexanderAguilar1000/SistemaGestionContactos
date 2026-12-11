@@ -145,12 +145,12 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Muestra los nombres, el DNI, los teléfonos con formato y los correos, con un avatar genérico.
   - Un id inexistente o `abc` muestra "Contacto no encontrado" con 404, sin detalles técnicos.
 
-- [ ] **T-24 · Registrar un contacto desde el formulario** — RF-09, RF-10–RF-13
+- [x] **T-24 · Registrar un contacto desde el formulario** — RF-09, RF-10–RF-13
   **Hecho cuando:**
   - Desde "Nuevo contacto" se registra un contacto con dos teléfonos y dos correos, y se llega a su detalle con "Contacto registrado".
   - Con un DNI de 7 dígitos, el error aparece junto al campo y el resto de lo escrito se conserva.
 
-- [ ] **T-25 · Rechazar el mismo DNI registrado a la vez por dos personas** — RF-11, RNF-02
+- [x] **T-25 · Rechazar el mismo DNI registrado a la vez por dos personas** — RF-11, RNF-02
   **Hecho cuando:**
   - En una prueba de concurrencia solo se guarda uno de los dos contactos, y el otro recibe "Ya existe un contacto con ese DNI".
   - El log del error no contiene el DNI.

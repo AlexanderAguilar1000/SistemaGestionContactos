@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,6 +34,11 @@ public class ContactoService {
 	private static final int MAXIMO_CORREOS = 5;
 
 	private static final Pattern DNI = Pattern.compile("[0-9]{8}");
+
+	private static final String MENSAJE_DNI_REPETIDO = "Ya existe un contacto con ese DNI";
+
+	/** Nombre de la restricción UNIQUE del DNI en schema.sql. */
+	private static final String RESTRICCION_DNI = "uq_contacto_dni";
 
 	private final ContactoRepository repositorio;
 
@@ -94,7 +101,35 @@ public class ContactoService {
 		telefonos.forEach(contacto::agregarTelefono);
 		correos.forEach(contacto::agregarCorreo);
 
-		return repositorio.save(contacto).getId();//guarda en la base de datos
+		try {
+			Long id = repositorio.save(contacto).getId();//guarda en la base de datos
+			repositorio.flush();// fuerza ya los INSERT, para que una violación de UNIQUE salte aquí y no al confirmar
+			return id;
+		}//Spring la lanza cuando la base de datos rechaza un guardado porque , rompe una restricción de integridad 
+		catch (DataIntegrityViolationException error) {
+			// Otra persona registró el mismo DNI entre la comprobación y el guardado (RF-11).
+			// No se registra ni se propaga el error original: su mensaje incluye el DNI (RNF-02).
+			if (violaElDniUnico(error)) {
+				throw new ReglaNegocioException(List.of(new ErrorDeCampo("dni", MENSAJE_DNI_REPETIDO)));
+			}
+			throw error;
+		}
+	}
+
+	/** Indica si la base rechazó el guardado por la restricción UNIQUE del DNI. */
+	//devuelve true cuando la causa del error contiene restricción del dni y cuando la causa 
+    //devuelve false cuando no hay error al registrar el dni
+	private boolean violaElDniUnico(DataIntegrityViolationException error) {
+		for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+			if (causa instanceof ConstraintViolationException violacion //si la causa pertenece a la clase ConstraintViolationException  y el nombre de la restricción es igual a la constante RESTRICCION_DNI
+					&& RESTRICCION_DNI.equalsIgnoreCase(violacion.getConstraintName())) {
+				return true;
+			}
+			if (causa.getMessage() != null && causa.getMessage().contains(RESTRICCION_DNI)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -126,7 +161,7 @@ public class ContactoService {
 			errores.add(new ErrorDeCampo("dni", "El DNI debe tener 8 dígitos"));
 		}
 		else if (repositorio.existsByDni(dni)) {
-			errores.add(new ErrorDeCampo("dni", "Ya existe un contacto con ese DNI"));
+			errores.add(new ErrorDeCampo("dni", MENSAJE_DNI_REPETIDO));
 		}
 	}
 

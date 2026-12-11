@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragmentos/layout :: head('Nuevo contacto')}"></head>
+<body>
+	<a href="#contenido" class="skip-link">Ir al contenido</a>
+	<header th:replace="~{fragmentos/layout :: cabecera('contactos')}"></header>
+	<main id="contenido" class="page">
+		<div class="stack">
+			<div class="encabezado">
+				<h1>Nuevo contacto</h1>
+			</div>
+
+			<!-- th:action hace que Thymeleaf añada el token CSRF. Sin novalidate: la validación real es la del servidor -->
+			<form class="card formulario" th:action="@{/contactos}" th:object="${contacto}" method="post" novalidate>
+
+				<fieldset class="seccion">
+					<legend class="seccion__titulo">Nombres y apellidos</legend>
+					<div class="rejilla-2">
+						<div th:replace="~{fragmentos/ui :: campoTexto('Primer nombre', 'primerNombre', true)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Segundo nombre', 'segundoNombre', false)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Apellido paterno', 'apellidoPaterno', true)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Apellido materno', 'apellidoMaterno', false)}"></div>
+					</div>
+				</fieldset>
+
+				<fieldset class="seccion">
+					<legend class="seccion__titulo">Documento</legend>
+					<div class="rejilla-2 rejilla-2--estrecha">
+						<div th:replace="~{fragmentos/ui :: campoTexto('DNI', 'dni', true)}"></div>
+					</div>
+				</fieldset>
+
+				<fieldset class="seccion">
+					<legend class="seccion__titulo">Teléfonos<span class="campo__requerido" aria-hidden="true">*</span></legend>
+					<p class="seccion__ayuda">Al menos uno, hasta 5. Las filas vacías se ignoran.</p>
+					<p th:if="${#fields.hasErrors('telefonos')}" class="campo__error">
+						<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+						<span th:errors="*{telefonos}"></span>
+					</p>
+					<div class="filas">
+						<div th:each="telefono, fila : *{telefonos}" class="campo">
+							<label th:for="${'telefonos' + fila.index + '.numero'}" class="campo__etiqueta"
+							       th:text="'Teléfono ' + ${fila.count}"></label>
+							<input type="tel" class="input" autocomplete="off" inputmode="tel"
+							       th:field="*{telefonos[__${fila.index}__].numero}"
+							       th:attr="aria-invalid=${#fields.hasErrors('telefonos[' + fila.index + '].numero')} ? 'true'">
+							<p th:if="${#fields.hasErrors('telefonos[' + fila.index + '].numero')}" class="campo__error">
+								<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+								<span th:errors="*{telefonos[__${fila.index}__].numero}"></span>
+							</p>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="seccion">
+					<legend class="seccion__titulo">Correos<span class="campo__requerido" aria-hidden="true">*</span></legend>
+					<p class="seccion__ayuda">Al menos uno, hasta 5. Las filas vacías se ignoran.</p>
+					<p th:if="${#fields.hasErrors('correos')}" class="campo__error">
+						<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+						<span th:errors="*{correos}"></span>
+					</p>
+					<div class="filas">
+						<div th:each="correo, fila : *{correos}" class="campo">
+							<label th:for="${'correos' + fila.index + '.correo'}" class="campo__etiqueta"
+							       th:text="'Correo ' + ${fila.count}"></label>
+							<input type="text" class="input" autocomplete="off" inputmode="email"
+							       th:field="*{correos[__${fila.index}__].correo}"
+							       th:attr="aria-invalid=${#fields.hasErrors('correos[' + fila.index + '].correo')} ? 'true'">
+							<p th:if="${#fields.hasErrors('correos[' + fila.index + '].correo')}" class="campo__error">
+								<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+								<span th:errors="*{correos[__${fila.index}__].correo}"></span>
+							</p>
+						</div>
+					</div>
+				</fieldset>
+
+				<!-- La foto se añade con RF-14 -->
+				<div class="formulario__acciones">
+					<a th:href="@{/contactos}" class="btn btn--secondary">Cancelar</a>
+					<button type="submit" class="btn btn--primary">Registrar contacto</button>
+				</div>
+			</form>
+		</div>
+	</main>
+</body>
+</html>
