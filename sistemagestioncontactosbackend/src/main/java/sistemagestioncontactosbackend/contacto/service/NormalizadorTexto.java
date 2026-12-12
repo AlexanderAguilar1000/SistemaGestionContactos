@@ -41,9 +41,9 @@ public class NormalizadorTexto {
 		if (texto == null) {
 			return "";
 		}
-		String unido = Normalizer.normalize(texto, Normalizer.Form.NFC);
+		String unido = Normalizer.normalize(texto, Normalizer.Form.NFC);//lo que hace si el caracter tiene una tilde lo junta con su vocal que la lleva
 		// Primero se convierten todos los espacios en el normal, y así strip() quita los de los extremos
-		return ESPACIOS.matcher(unido).replaceAll(" ").strip();
+		return ESPACIOS.matcher(unido).replaceAll(" ").strip();//remplaza un grupo de espacio por un espacio  ejemplo  " Juan Carlos " resultado final "Juan Carlos"
 	}
 
 	/**
@@ -53,17 +53,18 @@ public class NormalizadorTexto {
 	 * @param partes uno o varios textos; los vacíos o nulos se omiten
 	 * @return las partes limpias separadas por un espacio, o una cadena vacía si no había contenido
 	 */
-	public String textoDeBusqueda(String... partes) {
+	//Permite realizar la busqueda correctamente arreglado lo que digita el usuario para que realice la busqueda
+	public String textoDeBusqueda(String... partes) {//permite pasar uno o varios textos 
 		if (partes == null) {
 			return "";
 		}
 		String junto = Arrays.stream(partes)
 				.map(this::limpiar)
 				.filter(parte -> !parte.isEmpty())
-				.collect(Collectors.joining(" "));
+				.collect(Collectors.joining(" "));//Ejemplo: "José", null, " Pérez ", "" → "José Pérez".
 		// La forma NFD separa cada letra de sus marcas ("é" pasa a "e" más el acento) y así se pueden quitar
 		String separado = Normalizer.normalize(junto, Normalizer.Form.NFD);
-		return MARCAS.matcher(separado).replaceAll("").toLowerCase(Locale.ROOT);
+		return MARCAS.matcher(separado).replaceAll("").toLowerCase(Locale.ROOT);//pasa todo a minusculas 
 	}
 
 	/**

@@ -5,11 +5,16 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +23,8 @@ import sistemagestioncontactosbackend.comun.ReglaNegocioException;
 import sistemagestioncontactosbackend.comun.ReglaNegocioException.ErrorDeCampo;
 import sistemagestioncontactosbackend.contacto.dto.ContactoDetalle;
 import sistemagestioncontactosbackend.contacto.dto.ContactoForm;
+import sistemagestioncontactosbackend.contacto.dto.ContactoResumen;
+import sistemagestioncontactosbackend.contacto.dto.PaginaDeContactos;
 import sistemagestioncontactosbackend.contacto.dto.CorreoForm;
 import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
 import sistemagestioncontactosbackend.contacto.model.Contacto;
@@ -34,6 +41,20 @@ public class ContactoService {
 	private static final int MAXIMO_CORREOS = 5;
 
 	private static final Pattern DNI = Pattern.compile("[0-9]{8}");
+
+	private static final int TAMANO_DE_PAGINA = 10;
+
+	/** Largo máximo del término de búsqueda. */
+	private static final int MAXIMO_TERMINO = 50;
+
+	private static final Pattern SOLO_DIGITOS = Pattern.compile("[0-9]+");
+
+	private static final Sort ORDEN_DE_LA_LISTA = Sort.by(
+			Sort.Order.asc("apellidoPaterno"),
+			Sort.Order.asc("apellidoMaterno").nullsFirst(),
+			Sort.Order.asc("primerNombre"),
+			Sort.Order.asc("creadoEn"),
+			Sort.Order.asc("id"));
 
 	private static final String MENSAJE_DNI_REPETIDO = "Ya existe un contacto con ese DNI";
 
@@ -130,6 +151,85 @@ public class ContactoService {
 			}
 		}
 		return false;
+	}
+
+	/**
+	 * Una página de la lista de contactos, de 10 en 10 (RF-15). El orden es apellido paterno, apellido
+	 * materno (los que no tienen, primero), primer nombre, fecha de alta e id, con la ordenación en
+	 * español de la base, que pone la ñ después de la n.
+	 *
+	 * @param pagina número de página pedido, desde 0, tal como llegó en la dirección. Si no es un número
+	 *        válido se muestra la primera; si es mayor que la última, la última.
+	 */
+	@Transactional(readOnly = true)
+	public PaginaDeContactos listar(String pagina) {
+		return buscar(null, pagina);
+	}
+
+	/**
+	 * Una página de contactos que coinciden con lo que se escribió en el buscador (RF-15), con el mismo
+	 * orden y paginación que la lista. El término se limpia, se recorta a 50 caracteres y se compara sin
+	 * mayúsculas ni tildes:
+	 * <ul>
+	 * <li>si solo tiene dígitos, se buscan los DNI que empiezan por él;</li>
+	 * <li>si no, los contactos cuyos nombres y apellidos lo contienen.</li>
+	 * </ul>
+	 * Los comodines de LIKE (<code>%</code>, <code>_</code> y <code>\</code>) se buscan como caracteres
+	 * normales. Un término vacío da la lista completa.
+	 */
+	@Transactional(readOnly = true)
+	public PaginaDeContactos buscar(String termino, String pagina) {
+		String limpio = recortar(normalizadorTexto.limpiar(termino));//quita espacios en blanco y que sea menor de la cantidad máxima de caracteres
+		String normalizado = normalizadorTexto.textoDeBusqueda(limpio);//arreglar el texto para que se pueda encontrar en la busqueda
+		BiFunction<String, Pageable, Page<ContactoResumen>> consulta;
+		String patron;
+		if (normalizado.isEmpty()) {//si el buscador esta vacio 
+			consulta = (sinUso, paginacion) -> repositorio.listar(paginacion);//a la izquierda los parametros , derecha la función 
+			patron = "";                                                      //paginación numero de pagina por pagiaa hay 10 elementos
+		}
+		else if (SOLO_DIGITOS.matcher(normalizado).matches()) {//si busca por dni 
+			consulta = repositorio::buscarPorPrefijoDeDni;
+			patron = normalizado + "%";
+		}
+		else {
+			consulta = repositorio::buscarPorTexto;//si hay letras busco por texto
+			patron = "%" + escaparComodines(normalizado) + "%";
+		}
+
+		int pedida = numeroDePagina(pagina);
+		Page<ContactoResumen> resultado = consulta.apply(patron, //devuelve lo que devuelve los elementos que esta en una pagina 
+				PageRequest.of(pedida, TAMANO_DE_PAGINA, ORDEN_DE_LA_LISTA));
+		if (pedida > 0 && pedida >= resultado.getTotalPages()) {
+			int ultima = Math.max(resultado.getTotalPages() - 1, 0);
+			resultado = consulta.apply(patron, PageRequest.of(ultima, TAMANO_DE_PAGINA, ORDEN_DE_LA_LISTA));
+		}
+		return new PaginaDeContactos(resultado.getContent(), resultado.getNumber(), resultado.getTotalPages(),
+				resultado.getTotalElements(), limpio);
+	}
+
+	/** Se queda con los primeros 50 caracteres (por puntos de código, para no partir un carácter). */
+	//si el texto es menor que el maximo de terminos devuelve el texto 
+	//sino lo es extrae los 50 caracteres quita los espacios en blanco y eso utiliza 
+	private String recortar(String texto) {
+		if (texto.codePointCount(0, texto.length()) <= MAXIMO_TERMINO) {
+			return texto;
+		}
+		return texto.substring(0, texto.offsetByCodePoints(0, MAXIMO_TERMINO)).strip();//strip elimina espacios en blanc 
+	}
+
+	/** Antepone \ a los caracteres que LIKE trata como comodín, para buscarlos tal cual. */
+	private String escaparComodines(String texto) {
+		return texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+	}
+
+	/** Un texto que no es un número entero, o es negativo, equivale a la primera página. */
+	private int numeroDePagina(String texto) {
+		try {
+			return Math.max(Integer.parseInt(texto.trim()), 0);
+		}
+		catch (NumberFormatException | NullPointerException noEsNumero) {
+			return 0;
+		}
 	}
 
 	/**

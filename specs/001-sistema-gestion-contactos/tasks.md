@@ -155,13 +155,13 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - En una prueba de concurrencia solo se guarda uno de los dos contactos, y el otro recibe "Ya existe un contacto con ese DNI".
   - El log del error no contiene el DNI.
 
-- [ ] **T-26 · Listar los contactos de 10 en 10** — RF-15
+- [x] **T-26 · Listar los contactos de 10 en 10** — RF-15
   **Hecho cuando:**
   - Con 25 contactos hay 3 páginas, ordenadas por apellido paterno, apellido materno y primer nombre.
   - "Ñ" va después de "N", y a igual nombre se ordena por fecha de alta.
   - `?pagina=99` muestra la última página y `?pagina=abc` muestra la primera.
 
-- [ ] **T-27 · Buscar contactos por DNI, nombre o apellido** — RF-15, RNF-07
+- [x] **T-27 · Buscar contactos por DNI, nombre o apellido** — RF-15, RNF-07
   **Hecho cuando:**
   - "perez" encuentra a "Pérez", y "0123" encuentra el DNI `01234567`.
   - "%" no devuelve todos los contactos.

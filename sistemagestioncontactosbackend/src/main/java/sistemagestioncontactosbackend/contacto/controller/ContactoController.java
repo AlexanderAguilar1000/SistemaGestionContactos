@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import sistemagestioncontactosbackend.comun.ReglaNegocioException;
@@ -22,9 +23,15 @@ public class ContactoController {
 		this.servicio = servicio;
 	}
 
-	/** Página a la que se llega tras iniciar sesión (RF-01). La lista se hará en T-26 (RF-15). */
+	/**
+	 * Página a la que se llega tras iniciar sesión (RF-01): la lista de contactos de 10 en 10 (RF-15).
+	 * Con <code>q</code> muestra solo los que coinciden con la búsqueda. El término y el número de página
+	 * llegan como texto: el servicio decide qué hacer si no son válidos.
+	 */
 	@GetMapping("/contactos")
-	public String lista() {
+	public String lista(@RequestParam(required = false) String q, @RequestParam(required = false) String pagina,
+			Model modelo) {
+		modelo.addAttribute("pagina", servicio.buscar(q, pagina));
 		return "contactos/lista";
 	}
 

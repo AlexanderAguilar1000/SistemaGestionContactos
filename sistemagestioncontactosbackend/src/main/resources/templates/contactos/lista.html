@@ -12,7 +12,79 @@
 					<a th:href="@{/contactos/nuevo}" class="btn btn--primary">Nuevo contacto</a>
 				</div>
 			</div>
-			<!-- La tabla, el buscador y la paginación llegan con la lista (RF-15) -->
+
+			<!-- Aviso de la operación anterior (por ejemplo, "Contacto eliminado"), si lo hay. La condición va
+			     en un th:block porque th:replace pesa más que th:if en el mismo elemento -->
+			<th:block th:if="${aviso}">
+				<div th:replace="~{fragmentos/ui :: alerta('exito', 'circle-check', ${aviso})}"></div>
+			</th:block>
+
+			<section class="card" aria-label="Lista de contactos">
+				<!-- Buscador: GET, para que la dirección se pueda copiar y el botón Atrás funcione -->
+				<form class="buscador" th:action="@{/contactos}" method="get" role="search">
+					<div class="buscador__campo">
+						<label for="q" class="campo__etiqueta">Buscar por DNI, nombre o apellido</label>
+						<div class="buscador__entrada">
+							<input id="q" type="search" name="q" class="input" maxlength="50" autocomplete="off"
+							       th:value="${pagina.termino}">
+						</div>
+					</div>
+					<button type="submit" class="btn btn--primary">Buscar</button>
+					<a th:if="${pagina.hayTermino()}" th:href="@{/contactos}" class="btn btn--secondary">Limpiar</a>
+				</form>
+
+				<div th:if="${pagina.contactos.isEmpty()}" class="estado">
+					<svg th:replace="~{fragmentos/iconos :: file-question}"></svg>
+					<p>No se encontraron contactos</p>
+				</div>
+
+				<div th:unless="${pagina.contactos.isEmpty()}" class="table-wrap">
+					<table class="table">
+						<thead>
+							<tr>
+								<th scope="col" class="table__foto"><span class="sr-only">Foto</span></th>
+								<th scope="col">Nombre</th>
+								<th scope="col">DNI</th>
+								<th scope="col"><span class="sr-only">Acciones</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr th:each="contacto : ${pagina.contactos}">
+								<td><img th:replace="~{fragmentos/ui :: avatar(null, ${contacto.nombreCompleto}, 'sm')}"></td>
+								<td class="table__persona" th:text="${contacto.nombreCompleto}"></td>
+								<td class="table__dni" th:text="${contacto.dni}"></td>
+								<td>
+									<div class="table__acciones">
+										<a th:href="@{/contactos/{id}(id=${contacto.id})}" class="btn btn--ghost btn--sm">Ver</a>
+									</div>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<nav th:if="${pagina.totalPaginas > 1}" class="paginacion" aria-label="Paginación">
+					<p th:text="'Página ' + ${pagina.numero + 1} + ' de ' + ${pagina.totalPaginas} + ' · ' + ${pagina.total} + ' contactos'"></p>
+					<ul class="paginacion__lista">
+						<li>
+							<a th:if="${pagina.hayAnterior()}" th:href="${pagina.hayTermino()} ? @{/contactos(pagina=${pagina.numero - 1},q=${pagina.termino})} : @{/contactos(pagina=${pagina.numero - 1})}"
+							   class="paginacion__enlace" rel="prev">Anterior</a>
+							<span th:unless="${pagina.hayAnterior()}" class="paginacion__enlace paginacion__enlace--inactivo"
+							      aria-disabled="true">Anterior</span>
+						</li>
+						<li th:each="n : ${pagina.paginasVisibles()}">
+							<a th:href="${pagina.hayTermino()} ? @{/contactos(pagina=${n},q=${pagina.termino})} : @{/contactos(pagina=${n})}" class="paginacion__enlace" th:text="${n + 1}"
+							   th:attr="aria-current=${n == pagina.numero} ? 'page'"></a>
+						</li>
+						<li>
+							<a th:if="${pagina.haySiguiente()}" th:href="${pagina.hayTermino()} ? @{/contactos(pagina=${pagina.numero + 1},q=${pagina.termino})} : @{/contactos(pagina=${pagina.numero + 1})}"
+							   class="paginacion__enlace" rel="next">Siguiente</a>
+							<span th:unless="${pagina.haySiguiente()}" class="paginacion__enlace paginacion__enlace--inactivo"
+							      aria-disabled="true">Siguiente</span>
+						</li>
+					</ul>
+				</nav>
+			</section>
 		</div>
 	</main>
 </body>
