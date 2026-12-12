@@ -39,7 +39,9 @@ class ContactoServiceTest {
 	private final ContactoRepository repositorio = mock(ContactoRepository.class);
 
 	private final ContactoService servicio = new ContactoService(repositorio, new NormalizadorTexto(),
-			new NormalizadorTelefono(), new NormalizadorCorreo());
+			new NormalizadorTelefono(), new NormalizadorCorreo(),
+			new sistemagestioncontactosbackend.foto.service.FotoService(),
+			mock(sistemagestioncontactosbackend.foto.repository.FotoContactoRepository.class));
 
 	@BeforeEach
 	void elRepositorioDevuelveLoQueGuarda() {

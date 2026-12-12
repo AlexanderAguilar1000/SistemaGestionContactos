@@ -50,7 +50,10 @@
 						</thead>
 						<tbody>
 							<tr th:each="contacto : ${pagina.contactos}">
-								<td><img th:replace="~{fragmentos/ui :: avatar(null, ${contacto.nombreCompleto}, 'sm')}"></td>
+								<!-- Con foto, enlace a /contactos/{id}/foto (exige sesión); sin ella, el avatar genérico -->
+								<td th:with="urlFoto=${contacto.tieneFoto} ? @{/contactos/{id}/foto(id=${contacto.id})} : null">
+									<img th:replace="~{fragmentos/ui :: avatar(${urlFoto}, ${contacto.nombreCompleto}, 'sm')}">
+								</td>
 								<td class="table__persona" th:text="${contacto.nombreCompleto}"></td>
 								<td class="table__dni" th:text="${contacto.dni}"></td>
 								<td>

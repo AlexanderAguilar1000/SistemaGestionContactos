@@ -187,7 +187,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
 
 ## Fase 3 · Foto del contacto
 
-- [ ] **T-31 · Reconocer JPEG y PNG por su contenido real y su peso** — RF-14
+- [x] **T-31 · Reconocer JPEG y PNG por su contenido real y su peso** — RF-14
   **Hecho cuando:**
   - Un `.jpg` que en realidad es un PDF y un SVG renombrado como `.png` dan "Formato no permitido".
   - 0 bytes da "Archivo vacío".
@@ -203,13 +203,13 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Un JPEG con ubicación GPS se guarda sin EXIF.
   - Una imagen con un ZIP pegado al final se guarda solo como imagen: ya no aparece la firma `PK`.
 
-- [ ] **T-34 · Adjuntar una foto al registrar un contacto** — RF-14, RF-09
+- [x] **T-34 · Adjuntar una foto al registrar un contacto** — RF-14, RF-09
   **Hecho cuando:**
   - Registrar un contacto con foto guarda una fila en `foto_contacto`, sin el nombre original del archivo.
   - Si el contacto no se guarda (por ejemplo, por un DNI duplicado), tampoco queda la foto.
   - Una foto inválida muestra su motivo junto al campo y el resto de lo escrito se conserva.
 
-- [ ] **T-35 · Mostrar la foto solo a usuarios con sesión** — RF-05, RF-14
+- [x] **T-35 · Mostrar la foto solo a usuarios con sesión** — RF-05, RF-14
   **Hecho cuando:**
   - La lista y el detalle muestran la foto o el avatar genérico.
   - `/contactos/{id}/foto` sin sesión redirige al login.

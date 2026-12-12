@@ -13,7 +13,7 @@
 
 			<!-- th:action hace que Thymeleaf añada el token CSRF. Sin novalidate: la validación real es la del servidor -->
 			<form class="card formulario" th:action="${idContacto != null} ? @{/contactos/{id}(id=${idContacto})} : @{/contactos}"
-				      th:object="${contacto}" method="post" novalidate>
+				      th:object="${contacto}" method="post" enctype="multipart/form-data" novalidate>
 
 				<fieldset class="seccion">
 					<legend class="seccion__titulo">Nombres y apellidos</legend>
@@ -76,7 +76,21 @@
 					</div>
 				</fieldset>
 
-				<!-- La foto se añade con RF-14 -->
+				<!-- Foto (RF-14). Solo al registrar: la foto al editar llega con T-36 -->
+				<fieldset class="seccion" th:if="${idContacto == null}">
+					<legend class="seccion__titulo">Foto</legend>
+					<p class="seccion__ayuda">Opcional. JPEG o PNG, hasta 2 MB. Si el formulario vuelve con errores, elige la foto otra vez.</p>
+					<div class="campo">
+						<label for="foto" class="campo__etiqueta">Foto del contacto</label>
+						<input type="file" id="foto" name="foto" class="input" accept="image/jpeg,image/png"
+						       th:attr="aria-invalid=${#fields.hasErrors('foto')} ? 'true'">
+						<p th:if="${#fields.hasErrors('foto')}" class="campo__error">
+							<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+							<span th:errors="*{foto}"></span>
+						</p>
+					</div>
+				</fieldset>
+
 				<div class="formulario__acciones">
 					<a th:href="${idContacto != null} ? @{/contactos/{id}(id=${idContacto})} : @{/contactos}"
 						   class="btn btn--secondary">Cancelar</a>

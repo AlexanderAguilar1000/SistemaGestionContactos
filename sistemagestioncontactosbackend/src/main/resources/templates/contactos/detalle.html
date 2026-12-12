@@ -12,9 +12,10 @@
 				<div th:replace="~{fragmentos/ui :: alerta('exito', 'circle-check', ${aviso})}"></div>
 			</th:block>
 			<article class="card detalle" aria-labelledby="titulo-contacto">
-				<header class="detalle__cabecera">
-					<!-- Sin foto, el avatar genérico. La foto llega con RF-14 -->
-					<img th:replace="~{fragmentos/ui :: avatar(null, ${contacto.nombreCompleto}, 'lg')}">
+				<header class="detalle__cabecera"
+				        th:with="urlFoto=${contacto.tieneFoto} ? @{/contactos/{id}/foto(id=${idContacto})} : null">
+					<!-- Con foto, enlace a /contactos/{id}/foto (exige sesión); sin ella, el avatar genérico -->
+					<img th:replace="~{fragmentos/ui :: avatar(${urlFoto}, ${contacto.nombreCompleto}, 'lg')}">
 					<h1 id="titulo-contacto" class="detalle__titulo" th:text="${contacto.nombreCompleto}"></h1>
 				</header>
 

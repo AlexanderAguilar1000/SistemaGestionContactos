@@ -1,5 +1,7 @@
 package sistemagestioncontactosbackend.contacto.service;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -17,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import sistemagestioncontactosbackend.comun.RecursoNoEncontradoException;
 import sistemagestioncontactosbackend.comun.ReglaNegocioException;
@@ -31,6 +34,10 @@ import sistemagestioncontactosbackend.contacto.model.Contacto;
 import sistemagestioncontactosbackend.contacto.model.CorreoContacto;
 import sistemagestioncontactosbackend.contacto.model.Telefono;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
+import sistemagestioncontactosbackend.foto.model.FotoContacto;
+import sistemagestioncontactosbackend.foto.repository.FotoContactoRepository;
+import sistemagestioncontactosbackend.foto.service.FotoService;
+import sistemagestioncontactosbackend.foto.service.TipoImagen;
 
 /** Reglas de negocio de los contactos (RF-09 a RF-13 y RF-15 a RF-18). */
 @Service
@@ -69,23 +76,31 @@ public class ContactoService {
 
 	private final NormalizadorCorreo normalizadorCorreo;
 
+	private final FotoService fotoService;
+
+	private final FotoContactoRepository fotos;
+
 	public ContactoService(ContactoRepository repositorio, NormalizadorTexto normalizadorTexto,
-			NormalizadorTelefono normalizadorTelefono, NormalizadorCorreo normalizadorCorreo) {
+			NormalizadorTelefono normalizadorTelefono, NormalizadorCorreo normalizadorCorreo,
+			FotoService fotoService, FotoContactoRepository fotos) {
 		this.repositorio = repositorio;
 		this.normalizadorTexto = normalizadorTexto;
 		this.normalizadorTelefono = normalizadorTelefono;
 		this.normalizadorCorreo = normalizadorCorreo;
+		this.fotoService = fotoService;
+		this.fotos = fotos;
 	}
 
 	/**
-	 * Valida y guarda un contacto nuevo con sus teléfonos y correos.
+	 * Valida y guarda un contacto nuevo con sus teléfonos, correos y, si la trae, su foto (RF-14). El
+	 * contacto y la foto se guardan en la misma transacción: si algo falla, no queda ninguno de los dos.
 	 *
 	 * @return el id del contacto guardado
 	 * @throws ReglaNegocioException con todos los errores encontrados; en ese caso no se guarda nada
 	 */
 	@Transactional
 	public Long crear(ContactoForm formulario) {
-		DatosValidados datos = validar(formulario, null);
+		DatosValidados datos = validar(formulario, null, true);
 
 		Contacto contacto = new Contacto(datos.primerNombre(), datos.segundoNombre(), datos.apellidoPaterno(),
 				datos.apellidoMaterno(), formulario.getDni(), datos.textoBusqueda());
@@ -93,9 +108,14 @@ public class ContactoService {
 		datos.correos().forEach(contacto::agregarCorreo);
 
 		try {
-			Long id = repositorio.save(contacto).getId();//guarda en la base de datos
+			Contacto guardado = repositorio.save(contacto);//guarda en la base de datos
 			repositorio.flush();// fuerza ya los INSERT, para que una violación de UNIQUE salte aquí y no al confirmar
-			return id;
+			if (datos.tipoFoto() != null) {
+				// Solo se llega aquí si el contacto ya se guardó; el nombre original del archivo no se usa
+				fotos.save(new FotoContacto(guardado, datos.tipoFoto().getTipoMime(), datos.foto()));
+				fotos.flush();
+			}
+			return guardado.getId();
 		}//Spring la lanza cuando la base de datos rechaza un guardado porque , rompe una restricción de integridad
 		catch (DataIntegrityViolationException error) {
 			throw traducirErrorDeIntegridad(error);
@@ -143,7 +163,7 @@ public class ContactoService {
 	public void actualizar(Long id, ContactoForm formulario) {
 		Contacto contacto = buscarExistente(id);
 		// Se valida todo antes de tocar la entidad: si hay errores, no queda nada a medio cambiar
-		DatosValidados datos = validar(formulario, id);
+		DatosValidados datos = validar(formulario, id, false);// la foto al editar llega con T-36
 
 		contacto.actualizarDatos(datos.primerNombre(), datos.segundoNombre(), datos.apellidoPaterno(),
 				datos.apellidoMaterno(), formulario.getDni(), datos.textoBusqueda());
@@ -177,16 +197,19 @@ public class ContactoService {
 
 	/** Datos de un formulario que ya pasaron todas las reglas, listos para guardar. */
 	private record DatosValidados(String primerNombre, String segundoNombre, String apellidoPaterno,
-			String apellidoMaterno, String textoBusqueda, Set<String> telefonos, Set<String> correos) {
+			String apellidoMaterno, String textoBusqueda, Set<String> telefonos, Set<String> correos,
+			byte[] foto, TipoImagen tipoFoto) {
 	}
 
 	/**
-	 * Aplica las reglas comunes de registrar y editar un contacto (RF-09 a RF-13).
+	 * Aplica las reglas comunes de registrar y editar un contacto (RF-09 a RF-13) y, al registrar, las de
+	 * la foto (RF-14). Los errores de la foto se suman a los de los demás campos.
 	 *
 	 * @param idPropio el contacto que se edita, para no contar su DNI como repetido; null al registrar
+	 * @param conFoto si se revisa la foto del formulario
 	 * @throws ReglaNegocioException con todos los errores encontrados
 	 */
-	private DatosValidados validar(ContactoForm formulario, Long idPropio) {
+	private DatosValidados validar(ContactoForm formulario, Long idPropio, boolean conFoto) {
 		List<ErrorDeCampo> errores = new ArrayList<>();
 
 		validarNombre("primerNombre", formulario.getPrimerNombre(), true, errores);
@@ -209,6 +232,18 @@ public class ContactoService {
 						"Correo no válido", "Este correo está repetido"),
 				errores);
 
+		byte[] foto = null;
+		TipoImagen tipoFoto = null;
+		if (conFoto && hayFoto(formulario.getFoto())) {
+			try {
+				foto = leer(formulario.getFoto());
+				tipoFoto = fotoService.reconocerTipo(foto);
+			}
+			catch (ReglaNegocioException rechazo) {
+				errores.addAll(rechazo.getErrores());
+			}
+		}
+
 		if (!errores.isEmpty()) {// esto devuelve si los errores no hay , pero con ! adelante sice sis hay errores mostrar que no cumple las reglas de negocio
 			throw new ReglaNegocioException(errores);
 		}
@@ -219,7 +254,30 @@ public class ContactoService {
 		String apellidoMaterno = opcional(formulario.getApellidoMaterno());
 		return new DatosValidados(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno,
 				normalizadorTexto.textoDeBusqueda(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno),
-				telefonos, correos);
+				telefonos, correos, foto, tipoFoto);
+	}
+
+	/**
+	 * Un navegador sin archivo elegido envía igualmente la parte "foto", vacía y sin nombre: eso es "sin
+	 * foto". Un archivo vacío con nombre sí es una foto, y se rechaza como "Archivo vacío" (RF-14). El nombre
+	 * solo sirve para esta distinción: no se guarda.
+	 */
+	private boolean hayFoto(MultipartFile foto) {
+		if (foto == null) {
+			return false;
+		}
+		String nombre = foto.getOriginalFilename();
+		return !foto.isEmpty() || (nombre != null && !nombre.isBlank());
+	}
+
+	private byte[] leer(MultipartFile foto) {
+		try {
+			return foto.getBytes();
+		}
+		catch (IOException error) {
+			// El mensaje de un error de lectura no incluye datos del contacto
+			throw new UncheckedIOException("No se pudo leer la foto subida", error);
+		}
 	}
 
 	/**
@@ -343,7 +401,8 @@ public class ContactoService {
 						.map(Telefono::getNumero)
 						.map(normalizadorTelefono::formatear)
 						.toList(),
-				contacto.getCorreos().stream().map(CorreoContacto::getCorreo).toList());
+				contacto.getCorreos().stream().map(CorreoContacto::getCorreo).toList(),
+				fotos.existsById(id));// solo si existe: los bytes se piden aparte, en /contactos/{id}/foto
 	}
 
 	private void validarNombre(String campo, String texto, boolean obligatorio, List<ErrorDeCampo> errores) {

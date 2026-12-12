@@ -3,6 +3,8 @@ package sistemagestioncontactosbackend.contacto.dto;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.web.multipart.MultipartFile;
+
 /** Datos del formulario de un contacto, tal como se escribieron. Las reglas las aplica ContactoService. */
 public class ContactoForm {
 
@@ -18,6 +20,8 @@ public class ContactoForm {
 	private String apellidoMaterno;
 
 	private String dni;
+
+	private MultipartFile foto;
 
 	private List<TelefonoForm> telefonos = new ArrayList<>();
 
@@ -71,6 +75,15 @@ public class ContactoForm {
 
 	public void setDni(String dni) {
 		this.dni = dni;
+	}
+
+	/** La foto elegida al registrar (RF-14). Es opcional y no se conserva si el formulario vuelve con errores. */
+	public MultipartFile getFoto() {
+		return foto;
+	}
+
+	public void setFoto(MultipartFile foto) {
+		this.foto = foto;
 	}
 
 	public List<TelefonoForm> getTelefonos() {

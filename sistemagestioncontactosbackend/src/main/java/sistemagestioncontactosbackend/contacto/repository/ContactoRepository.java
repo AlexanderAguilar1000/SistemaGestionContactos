@@ -20,7 +20,9 @@ public interface ContactoRepository extends JpaRepository<Contacto, Long> {
 	//cantidad de contactos
 	@Query(value = """
 			select new sistemagestioncontactosbackend.contacto.dto.ContactoResumen(
-				c.id, c.primerNombre, c.segundoNombre, c.apellidoPaterno, c.apellidoMaterno, c.dni)
+				c.id, c.primerNombre, c.segundoNombre, c.apellidoPaterno, c.apellidoMaterno, c.dni,
+					case when exists (select 1 from FotoContacto f where f.contacto.id = c.id)
+						then true else false end)
 			from Contacto c
 			""", countQuery = "select count(c) from Contacto c")
 	Page<ContactoResumen> listar(Pageable paginacion);
@@ -32,16 +34,21 @@ public interface ContactoRepository extends JpaRepository<Contacto, Long> {
 	//texto busqueda obtiene todos los datos del contacto y lo concadena entonces cuando busco identifica que elemento estoy buscando
 	@Query(value = """
 			select new sistemagestioncontactosbackend.contacto.dto.ContactoResumen(
-				c.id, c.primerNombre, c.segundoNombre, c.apellidoPaterno, c.apellidoMaterno, c.dni)
+				c.id, c.primerNombre, c.segundoNombre, c.apellidoPaterno, c.apellidoMaterno, c.dni,
+					case when exists (select 1 from FotoContacto f where f.contacto.id = c.id)
+						then true else false end)
 			from Contacto c
 			where c.textoBusqueda like :patron escape '\\'
 			""", countQuery = "select count(c) from Contacto c where c.textoBusqueda like :patron escape '\\'")
 	Page<ContactoResumen> buscarPorTexto(@Param("patron") String patron, Pageable paginacion);
 
 	/** Contactos cuyo DNI empieza por el patrón, que ya trae el % del final (RF-15). */
+	//BUSCVA POR DNI los caracteres 
 	@Query(value = """
 			select new sistemagestioncontactosbackend.contacto.dto.ContactoResumen(
-				c.id, c.primerNombre, c.segundoNombre, c.apellidoPaterno, c.apellidoMaterno, c.dni)
+				c.id, c.primerNombre, c.segundoNombre, c.apellidoPaterno, c.apellidoMaterno, c.dni,
+					case when exists (select 1 from FotoContacto f where f.contacto.id = c.id)
+						then true else false end)
 			from Contacto c
 			where c.dni like :patron escape '\\'
 			""", countQuery = "select count(c) from Contacto c where c.dni like :patron escape '\\'")

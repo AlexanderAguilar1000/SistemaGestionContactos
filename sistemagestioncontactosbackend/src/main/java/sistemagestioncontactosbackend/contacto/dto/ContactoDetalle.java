@@ -10,7 +10,8 @@ import java.util.stream.Stream;
  * El segundo nombre y el apellido materno son null si no se registraron.
  */
 public record ContactoDetalle(String primerNombre, String segundoNombre, String apellidoPaterno,
-		String apellidoMaterno, String dni, List<String> telefonos, List<String> correos) {
+		String apellidoMaterno, String dni, List<String> telefonos, List<String> correos,
+		boolean tieneFoto) {
 
 	/** Título del detalle: los nombres y apellidos que haya, separados por un espacio. */
 	public String nombreCompleto() {
