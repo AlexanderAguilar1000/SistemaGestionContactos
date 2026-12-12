@@ -18,24 +18,88 @@
 	     th:alt="${src != null} ? 'Foto de ' + ${nombre} : 'Sin foto'"
 	     th:class="'avatar avatar--' + ${tamano}">
 
-	<!-- Campo de texto de un formulario con th:object. campo: nombre de la propiedad. El error, si lo hay,
-	     sale junto al campo. requerido solo pone el asterisco: la regla la aplica el servidor. -->
-		 <!--funciona asi <div th:replace="~{fragmentos/ui :: campoTexto('Primer nombre', 'primerNombre', true)}"></div>-->
-		<!--RESUMEN REPRESENTA LOS CAMPOS QUE SE VEN EN EL FORMULARIO EL ENUNCIADO , LO QUE PONE EL USUARIO Y SI ES OBLIGATORIO O NO -->
-		 <!--el primero es la etiqueta , el texto que ve el usuario sobre la casilla -->
-		 <!--campo El nombre de la propiedad de ContactoForm a la que se enlaza ejemplo 'primerNombre' -->
-		 <!--requerido	true	Si es true, se muestra un asterisco -->
-	<div th:fragment="campoTexto(etiqueta, campo, requerido)" class="campo">
+	<!-- Campo de texto de un formulario con th:object. El error, si lo hay, sale junto al campo.
+	     Se usa así:
+	       <div th:replace="~{fragmentos/ui :: campoTexto('Primer nombre', 'primerNombre', true, null, 50, 'given-name', null)}"></div>
+	     etiqueta:     el texto que ve la persona sobre la casilla
+	     campo:        la propiedad de ContactoForm a la que se enlaza, por ejemplo 'primerNombre'
+	     requerido:    si es true se muestra un asterisco (la regla la aplica el servidor)
+	     ayuda:        texto de ayuda bajo la casilla, o null
+	     maxlength:    largo máximo que admite la casilla, o null
+	     autocomplete: sugerencia al navegador, o null para 'off'
+	     inputmode:    teclado que se abre en el móvil (por ejemplo 'numeric'), o null -->
+	<div th:fragment="campoTexto(etiqueta, campo, requerido, ayuda, maxlength, autocomplete, inputmode)" class="campo"
+	     th:with="conError=${#fields.hasErrors(campo)},
+	              descripcion=${(ayuda != null ? campo + '-ayuda' : '') + (ayuda != null and conError ? ' ' : '') + (conError ? campo + '-error' : '')}">
 		<label th:for="${campo}" class="campo__etiqueta">
 			<span th:text="${etiqueta}"></span><span th:if="${requerido}" class="campo__requerido" aria-hidden="true">*</span>
 		</label>
-		<input type="text" class="input" autocomplete="off" th:field="*{__${campo}__}"
-		       th:attr="aria-invalid=${#fields.hasErrors(campo)} ? 'true'">
-		<p th:if="${#fields.hasErrors(campo)}" class="campo__error">
+		<input type="text" class="input" th:field="*{__${campo}__}"
+		       th:attr="maxlength=${maxlength}, autocomplete=${autocomplete ?: 'off'}, inputmode=${inputmode},
+		                aria-invalid=${conError} ? 'true',
+		                aria-describedby=${descripcion != ''} ? ${descripcion}">
+		<p th:if="${ayuda != null}" th:id="${campo + '-ayuda'}" class="campo__ayuda" th:text="${ayuda}"></p>
+		<p th:if="${conError}" th:id="${campo + '-error'}" class="campo__error">
 			<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
 			<span th:errors="*{__${campo}__}"></span>
 		</p>
 	</div>
+
+	<!-- Lista de filas de un formulario con th:object (teléfonos y correos). El servidor genera todas las filas
+	     que tenga la lista, con sus nombres e índices definitivos. static/js/contacto-formulario.js muestra solo
+	     las que tienen datos y permite agregar y quitar. Sin JavaScript se ven todas, y también funciona.
+	     Se usa así:
+	       <fieldset th:replace="~{fragmentos/ui :: listaFilas('telefonos', 'numero', 'Teléfono', 'Teléfonos', 'ayuda...',
+	                'Agregar teléfono', 'Máximo 5 teléfonos', 'tel', 'tel', 20)}"></fieldset>
+	     lista:        la propiedad de ContactoForm que tiene la lista ('telefonos' o 'correos')
+	     propiedad:    la propiedad de cada fila ('numero' o 'correo')
+	     etiquetaFila: texto de cada fila, al que se añade su número ('Teléfono' da 'Teléfono 1')
+	     titulo, ayuda, textoAgregar, mensajeMaximo: textos que ve la persona
+	     tipo, autocomplete, maxlength: atributos de cada casilla -->
+	<fieldset th:fragment="listaFilas(lista, propiedad, etiquetaFila, titulo, ayuda, textoAgregar, mensajeMaximo, tipo, autocomplete, maxlength)"
+	          class="seccion" th:attr="data-lista=${lista}, data-etiqueta=${etiquetaFila}">
+		<legend class="seccion__titulo"><span th:text="${titulo}"></span><span class="campo__requerido" aria-hidden="true">*</span></legend>
+		<p class="seccion__ayuda" th:text="${ayuda}"></p>
+		<!-- Error de toda la lista: "obligatorio", "Máximo 5 teléfonos"... -->
+		<p th:if="${#fields.hasErrors(lista)}" class="campo__error">
+			<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+			<span th:errors="*{__${lista}__}"></span>
+		</p>
+
+		<div class="filas">
+			<div th:each="valor, fila : *{__${lista}__}" class="fila"
+			     th:with="campoFila=${lista + '[' + fila.index + '].' + propiedad},
+			              conError=${#fields.hasErrors(campoFila)}">
+				<div class="campo">
+					<label th:for="${lista + fila.index + '.' + propiedad}" class="campo__etiqueta">
+						<span data-titulo th:text="${etiquetaFila + ' ' + fila.count}"></span>
+					</label>
+					<input class="input" th:type="${tipo}" th:maxlength="${maxlength}" th:autocomplete="${autocomplete}"
+					       th:field="*{__${campoFila}__}"
+					       th:attr="aria-invalid=${conError} ? 'true',
+					                aria-describedby=${conError} ? ${lista + '-' + fila.index + '-error'}">
+					<p th:if="${conError}" th:id="${lista + '-' + fila.index + '-error'}" class="campo__error">
+						<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+						<span th:errors="*{__${campoFila}__}"></span>
+					</p>
+				</div>
+				<button type="button" class="btn btn--secondary btn--sm fila__quitar" data-quitar
+				        th:aria-label="'Quitar ' + ${#strings.toLowerCase(etiquetaFila)} + ' ' + ${fila.count}">
+					<svg th:replace="~{fragmentos/iconos :: x}"></svg>
+					Quitar
+				</button>
+			</div>
+		</div>
+
+		<div class="seccion__accion">
+			<button type="button" class="btn btn--secondary" data-agregar>
+				<svg th:replace="~{fragmentos/iconos :: plus}"></svg>
+				<span th:text="${textoAgregar}"></span>
+			</button>
+			<!-- Lo muestra el JavaScript cuando ya están todas las filas -->
+			<p class="campo__ayuda" data-maximo hidden th:text="${mensajeMaximo}"></p>
+		</div>
+	</fieldset>
 
 	<!-- Estado de página completa (por ejemplo, un 404). Lleva el h1 de la página. -->
 	<section th:fragment="estadoPagina(icono, titulo)" class="estado estado--pagina">

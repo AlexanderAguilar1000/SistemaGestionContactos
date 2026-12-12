@@ -11,94 +11,65 @@
 				<h1 th:text="${idContacto != null} ? 'Editar contacto' : 'Nuevo contacto'">Nuevo contacto</h1>
 			</div>
 
-			<!-- th:action hace que Thymeleaf añada el token CSRF. Sin novalidate: la validación real es la del servidor -->
+			<!-- th:action hace que Thymeleaf añada el token CSRF. Lleva novalidate porque la validación real
+			     es la del servidor: los errores salen junto a cada campo -->
 			<form class="card formulario" th:action="${idContacto != null} ? @{/contactos/{id}(id=${idContacto})} : @{/contactos}"
-				      th:object="${contacto}" method="post" enctype="multipart/form-data" novalidate>
+			      th:object="${contacto}" method="post" enctype="multipart/form-data" novalidate>
 
 				<fieldset class="seccion">
-					<legend class="seccion__titulo">Nombres y apellidos</legend>
+					<legend class="seccion__titulo">Datos personales</legend>
+					<p class="seccion__ayuda">Letras, espacios, apóstrofes y guiones. Máximo 50 caracteres en cada nombre.</p>
 					<div class="rejilla-2">
-						<div th:replace="~{fragmentos/ui :: campoTexto('Primer nombre', 'primerNombre', true)}"></div>
-						<div th:replace="~{fragmentos/ui :: campoTexto('Segundo nombre', 'segundoNombre', false)}"></div>
-						<div th:replace="~{fragmentos/ui :: campoTexto('Apellido paterno', 'apellidoPaterno', true)}"></div>
-						<div th:replace="~{fragmentos/ui :: campoTexto('Apellido materno', 'apellidoMaterno', false)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Primer nombre', 'primerNombre', true, null, 50, 'given-name', null)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Segundo nombre', 'segundoNombre', false, null, 50, 'additional-name', null)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Apellido paterno', 'apellidoPaterno', true, null, 50, 'family-name', null)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('Apellido materno', 'apellidoMaterno', false, null, 50, 'off', null)}"></div>
 					</div>
-				</fieldset>
-
-				<fieldset class="seccion">
-					<legend class="seccion__titulo">Documento</legend>
 					<div class="rejilla-2 rejilla-2--estrecha">
-						<div th:replace="~{fragmentos/ui :: campoTexto('DNI', 'dni', true)}"></div>
+						<div th:replace="~{fragmentos/ui :: campoTexto('DNI', 'dni', true, 'Exactamente 8 dígitos. Puede empezar en 0.', 8, 'off', 'numeric')}"></div>
 					</div>
 				</fieldset>
 
-				<fieldset class="seccion">
-					<legend class="seccion__titulo">Teléfonos<span class="campo__requerido" aria-hidden="true">*</span></legend>
-					<p class="seccion__ayuda">Al menos uno, hasta 5. Las filas vacías se ignoran.</p>
-					<p th:if="${#fields.hasErrors('telefonos')}" class="campo__error">
-						<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
-						<span th:errors="*{telefonos}"></span>
-					</p>
-					<div class="filas">
-						<div th:each="telefono, fila : *{telefonos}" class="campo">
-							<label th:for="${'telefonos' + fila.index + '.numero'}" class="campo__etiqueta"
-							       th:text="'Teléfono ' + ${fila.count}"></label>
-							<input type="tel" class="input" autocomplete="off" inputmode="tel"
-							       th:field="*{telefonos[__${fila.index}__].numero}"
-							       th:attr="aria-invalid=${#fields.hasErrors('telefonos[' + fila.index + '].numero')} ? 'true'">
-							<p th:if="${#fields.hasErrors('telefonos[' + fila.index + '].numero')}" class="campo__error">
-								<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
-								<span th:errors="*{telefonos[__${fila.index}__].numero}"></span>
-							</p>
-						</div>
-					</div>
-				</fieldset>
+				<!-- Filas de teléfonos y de correos: el servidor las genera todas y contacto-formulario.js
+				     muestra las que tienen datos (RF-09, RF-12, RF-13) -->
+				<fieldset th:replace="~{fragmentos/ui :: listaFilas('telefonos', 'numero', 'Teléfono', 'Teléfonos',
+				          'Móvil de 9 dígitos que empieza en 9, o fijo con código de área. Puedes escribir +51, espacios, guiones o paréntesis.',
+				          'Agregar teléfono', 'Máximo 5 teléfonos', 'tel', 'tel', 20)}"></fieldset>
 
-				<fieldset class="seccion">
-					<legend class="seccion__titulo">Correos<span class="campo__requerido" aria-hidden="true">*</span></legend>
-					<p class="seccion__ayuda">Al menos uno, hasta 5. Las filas vacías se ignoran.</p>
-					<p th:if="${#fields.hasErrors('correos')}" class="campo__error">
-						<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
-						<span th:errors="*{correos}"></span>
-					</p>
-					<div class="filas">
-						<div th:each="correo, fila : *{correos}" class="campo">
-							<label th:for="${'correos' + fila.index + '.correo'}" class="campo__etiqueta"
-							       th:text="'Correo ' + ${fila.count}"></label>
-							<input type="text" class="input" autocomplete="off" inputmode="email"
-							       th:field="*{correos[__${fila.index}__].correo}"
-							       th:attr="aria-invalid=${#fields.hasErrors('correos[' + fila.index + '].correo')} ? 'true'">
-							<p th:if="${#fields.hasErrors('correos[' + fila.index + '].correo')}" class="campo__error">
-								<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
-								<span th:errors="*{correos[__${fila.index}__].correo}"></span>
-							</p>
-						</div>
-					</div>
-				</fieldset>
+				<fieldset th:replace="~{fragmentos/ui :: listaFilas('correos', 'correo', 'Correo', 'Correos',
+				          'Hasta 254 caracteres cada uno. Se guardan en minúsculas.',
+				          'Agregar correo', 'Máximo 5 correos', 'email', 'email', 254)}"></fieldset>
 
 				<!-- Foto (RF-14). Solo al registrar: la foto al editar llega con T-36 -->
 				<fieldset class="seccion" th:if="${idContacto == null}">
 					<legend class="seccion__titulo">Foto</legend>
-					<p class="seccion__ayuda">Opcional. JPEG o PNG, hasta 2 MB. Si el formulario vuelve con errores, elige la foto otra vez.</p>
-					<div class="campo">
-						<label for="foto" class="campo__etiqueta">Foto del contacto</label>
-						<input type="file" id="foto" name="foto" class="input" accept="image/jpeg,image/png"
-						       th:attr="aria-invalid=${#fields.hasErrors('foto')} ? 'true'">
-						<p th:if="${#fields.hasErrors('foto')}" class="campo__error">
-							<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
-							<span th:errors="*{foto}"></span>
-						</p>
+					<div class="foto">
+						<!-- Avatar genérico; con una foto elegida, contacto-formulario.js la muestra como vista previa -->
+						<img th:replace="~{fragmentos/ui :: avatar(null, 'Nuevo contacto', 'lg')}">
+						<div class="foto__controles">
+							<div class="campo">
+								<label for="foto" class="campo__etiqueta">Foto</label>
+								<input type="file" id="foto" name="foto" class="input-archivo" accept="image/jpeg,image/png"
+								       th:attr="aria-invalid=${#fields.hasErrors('foto')} ? 'true',
+								                aria-describedby=${#fields.hasErrors('foto')} ? 'foto-ayuda foto-error' : 'foto-ayuda'">
+								<p id="foto-ayuda" class="campo__ayuda">JPG o PNG, hasta 2 MB y 4000 × 4000 px. Si el formulario vuelve con errores, elige la foto otra vez.</p>
+								<p id="foto-error" th:if="${#fields.hasErrors('foto')}" class="campo__error">
+									<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+									<span th:errors="*{foto}"></span>
+								</p>
+							</div>
+						</div>
 					</div>
 				</fieldset>
 
 				<div class="formulario__acciones">
 					<a th:href="${idContacto != null} ? @{/contactos/{id}(id=${idContacto})} : @{/contactos}"
-						   class="btn btn--secondary">Cancelar</a>
-					<button type="submit" class="btn btn--primary"
-						        th:text="${idContacto != null} ? 'Guardar cambios' : 'Registrar contacto'">Registrar contacto</button>
+					   class="btn btn--secondary">Cancelar</a>
+					<button type="submit" class="btn btn--primary">Guardar</button>
 				</div>
 			</form>
 		</div>
 	</main>
+	<script th:src="@{/js/contacto-formulario.js}" defer></script>
 </body>
 </html>

@@ -2,9 +2,17 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <!-- Iconos de Lucide (https://lucide.dev). El nombre del fragmento es el del icono.
      Se usan con: <svg th:replace="~{fragmentos/iconos :: log-out}"></svg>
-     Los demás (plus, search, eye, pencil, trash-2, chevron-left, chevron-right, x, user-plus, shield-alert)
+     Los demás (search, eye, pencil, trash-2, chevron-left, chevron-right, user-plus, shield-alert)
      se añaden cuando se rediseñe la pantalla que los necesite. -->
 <body>
+
+	<svg th:fragment="plus" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M5 12h14"/><path d="M12 5v14"/>
+	</svg>
+
+	<svg th:fragment="x" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+		<path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+	</svg>
 
 	<svg th:fragment="circle-alert" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 		<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>
