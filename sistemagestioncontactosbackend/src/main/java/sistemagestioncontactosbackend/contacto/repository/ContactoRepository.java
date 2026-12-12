@@ -13,6 +13,9 @@ public interface ContactoRepository extends JpaRepository<Contacto, Long> {
 
 	boolean existsByDni(String dni);
 
+	/** Si otro contacto distinto del indicado ya usa ese DNI (RF-11, al editar). */
+	boolean existsByDniAndIdNot(String dni, Long id);
+
 	/** Una página de la lista (RF-15). El orden llega en el Pageable. No carga teléfonos ni correos. */
 	//cantidad de contactos
 	@Query(value = """

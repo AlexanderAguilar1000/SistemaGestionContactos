@@ -57,9 +57,10 @@
 					</div>
 				</dl>
 
-				<!-- Los botones Editar y Eliminar se añaden con RF-17 y RF-18 -->
 				<footer class="acciones-pie">
 					<a th:href="@{/contactos}" class="btn btn--secondary">Volver a la lista</a>
+					<a th:href="@{/contactos/{id}/eliminar(id=${idContacto})}" class="btn btn--peligro-contorno">Eliminar</a>
+					<a th:href="@{/contactos/{id}/editar(id=${idContacto})}" class="btn btn--primary">Editar</a>
 				</footer>
 			</article>
 		</div>

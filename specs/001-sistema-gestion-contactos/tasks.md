@@ -167,7 +167,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - "%" no devuelve todos los contactos.
   - Un término sin coincidencias muestra "No se encontraron contactos", y un término vacío muestra la lista completa.
 
-- [ ] **T-28 · Editar un contacto** — RF-17, RF-11
+- [x] **T-28 · Editar un contacto** — RF-17, RF-11
   **Hecho cuando:**
   - Se cambia un teléfono, se añade un correo y se quita otro, y el detalle muestra "Contacto actualizado" con los cambios.
   - Quitar todos los teléfonos se rechaza.
@@ -178,7 +178,7 @@ Se basa en `spec.md` y `plan.md`. Las tareas están en orden de dependencia y ca
   - Con el mismo contacto abierto en dos pestañas, la segunda en guardar ve "El contacto fue modificado por otra persona…" y conserva lo que escribió.
   - Editar un contacto que ya fue eliminado muestra "Contacto no encontrado".
 
-- [ ] **T-30 · Eliminar un contacto con confirmación** — RF-18
+- [x] **T-30 · Eliminar un contacto con confirmación** — RF-18
   **Hecho cuando:**
   - "Eliminar" abre la página de confirmación.
   - Al confirmar, vuelve a la lista con "Contacto eliminado", y sus teléfonos y correos ya no están en la base.

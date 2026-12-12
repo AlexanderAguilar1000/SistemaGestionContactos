@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragmentos/layout :: head('Nuevo contacto')}"></head>
+<!-- Sirve para registrar y para editar: con idContacto en el modelo es una edición (RF-17) -->
+<head th:replace="~{fragmentos/layout :: head(${idContacto != null} ? 'Editar contacto' : 'Nuevo contacto')}"></head>
 <body>
 	<a href="#contenido" class="skip-link">Ir al contenido</a>
 	<header th:replace="~{fragmentos/layout :: cabecera('contactos')}"></header>
 	<main id="contenido" class="page">
 		<div class="stack">
 			<div class="encabezado">
-				<h1>Nuevo contacto</h1>
+				<h1 th:text="${idContacto != null} ? 'Editar contacto' : 'Nuevo contacto'">Nuevo contacto</h1>
 			</div>
 
 			<!-- th:action hace que Thymeleaf añada el token CSRF. Sin novalidate: la validación real es la del servidor -->
-			<form class="card formulario" th:action="@{/contactos}" th:object="${contacto}" method="post" novalidate>
+			<form class="card formulario" th:action="${idContacto != null} ? @{/contactos/{id}(id=${idContacto})} : @{/contactos}"
+				      th:object="${contacto}" method="post" novalidate>
 
 				<fieldset class="seccion">
 					<legend class="seccion__titulo">Nombres y apellidos</legend>
@@ -76,8 +78,10 @@
 
 				<!-- La foto se añade con RF-14 -->
 				<div class="formulario__acciones">
-					<a th:href="@{/contactos}" class="btn btn--secondary">Cancelar</a>
-					<button type="submit" class="btn btn--primary">Registrar contacto</button>
+					<a th:href="${idContacto != null} ? @{/contactos/{id}(id=${idContacto})} : @{/contactos}"
+						   class="btn btn--secondary">Cancelar</a>
+					<button type="submit" class="btn btn--primary"
+						        th:text="${idContacto != null} ? 'Guardar cambios' : 'Registrar contacto'">Registrar contacto</button>
 				</div>
 			</form>
 		</div>

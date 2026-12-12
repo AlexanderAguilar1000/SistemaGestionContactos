@@ -32,7 +32,7 @@ import sistemagestioncontactosbackend.contacto.model.CorreoContacto;
 import sistemagestioncontactosbackend.contacto.model.Telefono;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
 
-/** Reglas de negocio de los contactos (RF-09 a RF-13 y RF-16). */
+/** Reglas de negocio de los contactos (RF-09 a RF-13 y RF-15 a RF-18). */
 @Service
 public class ContactoService {
 
@@ -85,15 +85,117 @@ public class ContactoService {
 	 */
 	@Transactional
 	public Long crear(ContactoForm formulario) {
+		DatosValidados datos = validar(formulario, null);
+
+		Contacto contacto = new Contacto(datos.primerNombre(), datos.segundoNombre(), datos.apellidoPaterno(),
+				datos.apellidoMaterno(), formulario.getDni(), datos.textoBusqueda());
+		datos.telefonos().forEach(contacto::agregarTelefono);
+		datos.correos().forEach(contacto::agregarCorreo);
+
+		try {
+			Long id = repositorio.save(contacto).getId();//guarda en la base de datos
+			repositorio.flush();// fuerza ya los INSERT, para que una violación de UNIQUE salte aquí y no al confirmar
+			return id;
+		}//Spring la lanza cuando la base de datos rechaza un guardado porque , rompe una restricción de integridad
+		catch (DataIntegrityViolationException error) {
+			throw traducirErrorDeIntegridad(error);
+		}
+	}
+
+	/**
+	 * El formulario de edición de un contacto, con sus datos actuales (RF-17). Los teléfonos y correos
+	 * se completan con filas vacías hasta el máximo, para poder añadir más.
+	 *
+	 * @throws RecursoNoEncontradoException si no existe
+	 */
+	@Transactional(readOnly = true)
+	public ContactoForm paraEditar(Long id) {
+		Contacto contacto = buscarExistente(id);
+		ContactoForm formulario = new ContactoForm();
+		formulario.setPrimerNombre(contacto.getPrimerNombre());
+		formulario.setSegundoNombre(contacto.getSegundoNombre());
+		formulario.setApellidoPaterno(contacto.getApellidoPaterno());
+		formulario.setApellidoMaterno(contacto.getApellidoMaterno());
+		formulario.setDni(contacto.getDni());
+		List<TelefonoForm> telefonos = new ArrayList<>(
+				contacto.getTelefonos().stream().map(telefono -> new TelefonoForm(telefono.getNumero())).toList());
+		while (telefonos.size() < MAXIMO_TELEFONOS) {
+			telefonos.add(new TelefonoForm());
+		}
+		List<CorreoForm> correos = new ArrayList<>(
+				contacto.getCorreos().stream().map(correo -> new CorreoForm(correo.getCorreo())).toList());
+		while (correos.size() < MAXIMO_CORREOS) {
+			correos.add(new CorreoForm());
+		}
+		formulario.setTelefonos(telefonos);
+		formulario.setCorreos(correos);
+		return formulario;
+	}
+
+	/**
+	 * Valida y guarda los cambios de un contacto (RF-17), con las mismas reglas que al registrarlo
+	 * (RF-09 a RF-13). Su propio DNI no cuenta como repetido; el de otro contacto sí (RF-11).
+	 *
+	 * @throws RecursoNoEncontradoException si el contacto no existe
+	 * @throws ReglaNegocioException con todos los errores encontrados; en ese caso no se cambia nada
+	 */
+	@Transactional
+	public void actualizar(Long id, ContactoForm formulario) {
+		Contacto contacto = buscarExistente(id);
+		// Se valida todo antes de tocar la entidad: si hay errores, no queda nada a medio cambiar
+		DatosValidados datos = validar(formulario, id);
+
+		contacto.actualizarDatos(datos.primerNombre(), datos.segundoNombre(), datos.apellidoPaterno(),
+				datos.apellidoMaterno(), formulario.getDni(), datos.textoBusqueda());
+		contacto.reemplazarTelefonos(datos.telefonos());
+		contacto.reemplazarCorreos(datos.correos());
+
+		try {
+			repositorio.flush();// para que una violación de UNIQUE salte aquí y no al confirmar
+		}                        //flush obliga a actualizar los datos y guardar automaticame , ya que la clase contacto tiene relación con hibernate
+		catch (DataIntegrityViolationException error) {
+			throw traducirErrorDeIntegridad(error);
+		}
+	}
+
+	/**
+	 * Elimina un contacto con sus teléfonos y correos (RF-18). Su DNI queda libre para registrarse de nuevo.
+	 * La base también borra en cascada (ON DELETE CASCADE), de modo que no quedan datos huérfanos.
+	 *
+	 * @throws RecursoNoEncontradoException si no existe
+	 */
+	@Transactional
+	public void eliminar(Long id) {
+		repositorio.delete(buscarExistente(id));
+		repositorio.flush();// que el borrado se ejecute aquí y no al confirmar la transacción
+	}
+
+	private Contacto buscarExistente(Long id) {
+		return repositorio.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException("Contacto no encontrado"));
+	}
+
+	/** Datos de un formulario que ya pasaron todas las reglas, listos para guardar. */
+	private record DatosValidados(String primerNombre, String segundoNombre, String apellidoPaterno,
+			String apellidoMaterno, String textoBusqueda, Set<String> telefonos, Set<String> correos) {
+	}
+
+	/**
+	 * Aplica las reglas comunes de registrar y editar un contacto (RF-09 a RF-13).
+	 *
+	 * @param idPropio el contacto que se edita, para no contar su DNI como repetido; null al registrar
+	 * @throws ReglaNegocioException con todos los errores encontrados
+	 */
+	private DatosValidados validar(ContactoForm formulario, Long idPropio) {
 		List<ErrorDeCampo> errores = new ArrayList<>();
 
 		validarNombre("primerNombre", formulario.getPrimerNombre(), true, errores);
 		validarNombre("segundoNombre", formulario.getSegundoNombre(), false, errores);
 		validarNombre("apellidoPaterno", formulario.getApellidoPaterno(), true, errores);
 		validarNombre("apellidoMaterno", formulario.getApellidoMaterno(), false, errores);
-		validarDni(formulario.getDni(), errores);
+		validarDni(formulario.getDni(), idPropio, errores);
 
-//valida la lista con la cantidad de telefonos y correos que envia el usuario 
+//valida la lista con la cantidad de telefonos y correos que envia el usuario
 		Set<String> telefonos = validarLista(
 				formulario.getTelefonos().stream().map(TelefonoForm::getNumero).toList(),
 				normalizadorTelefono::normalizar, MAXIMO_TELEFONOS,
@@ -115,26 +217,21 @@ public class ContactoService {
 		String segundoNombre = opcional(formulario.getSegundoNombre());
 		String apellidoPaterno = normalizadorTexto.limpiar(formulario.getApellidoPaterno());
 		String apellidoMaterno = opcional(formulario.getApellidoMaterno());
+		return new DatosValidados(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno,
+				normalizadorTexto.textoDeBusqueda(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno),
+				telefonos, correos);
+	}
 
-		Contacto contacto = new Contacto(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno,
-				formulario.getDni(), normalizadorTexto.textoDeBusqueda(primerNombre, segundoNombre,
-						apellidoPaterno, apellidoMaterno));
-		telefonos.forEach(contacto::agregarTelefono);
-		correos.forEach(contacto::agregarCorreo);
-
-		try {
-			Long id = repositorio.save(contacto).getId();//guarda en la base de datos
-			repositorio.flush();// fuerza ya los INSERT, para que una violación de UNIQUE salte aquí y no al confirmar
-			return id;
-		}//Spring la lanza cuando la base de datos rechaza un guardado porque , rompe una restricción de integridad 
-		catch (DataIntegrityViolationException error) {
-			// Otra persona registró el mismo DNI entre la comprobación y el guardado (RF-11).
-			// No se registra ni se propaga el error original: su mensaje incluye el DNI (RNF-02).
-			if (violaElDniUnico(error)) {
-				throw new ReglaNegocioException(List.of(new ErrorDeCampo("dni", MENSAJE_DNI_REPETIDO)));
-			}
-			throw error;
+	/**
+	 * Si el guardado falló por el DNI único, es que otra persona registró el mismo DNI entre la comprobación
+	 * y el guardado (RF-11): se devuelve la regla de negocio. No se registra ni se propaga el error
+	 * original, porque su mensaje incluye el DNI (RNF-02). Cualquier otro error se devuelve tal cual.
+	 */
+	private RuntimeException traducirErrorDeIntegridad(DataIntegrityViolationException error) {
+		if (violaElDniUnico(error)) {
+			return new ReglaNegocioException(List.of(new ErrorDeCampo("dni", MENSAJE_DNI_REPETIDO)));
 		}
+		return error;
 	}
 
 	/** Indica si la base rechazó el guardado por la restricción UNIQUE del DNI. */
@@ -239,8 +336,7 @@ public class ContactoService {
 	 */
 	@Transactional(readOnly = true)
 	public ContactoDetalle detalle(Long id) {
-		Contacto contacto = repositorio.findById(id)
-				.orElseThrow(() -> new RecursoNoEncontradoException("Contacto no encontrado"));
+		Contacto contacto = buscarExistente(id);
 		return new ContactoDetalle(contacto.getPrimerNombre(), contacto.getSegundoNombre(),
 				contacto.getApellidoPaterno(), contacto.getApellidoMaterno(), contacto.getDni(),
 				contacto.getTelefonos().stream()
@@ -256,11 +352,11 @@ public class ContactoService {
 	}
 
 	/** El DNI no se limpia: con espacios también se rechaza (RF-11). */
-	private void validarDni(String dni, List<ErrorDeCampo> errores) {
+	private void validarDni(String dni, Long idPropio, List<ErrorDeCampo> errores) {
 		if (dni == null || !DNI.matcher(dni).matches()) {
 			errores.add(new ErrorDeCampo("dni", "El DNI debe tener 8 dígitos"));
 		}
-		else if (repositorio.existsByDni(dni)) {
+		else if (idPropio == null ? repositorio.existsByDni(dni) : repositorio.existsByDniAndIdNot(dni, idPropio)) {
 			errores.add(new ErrorDeCampo("dni", MENSAJE_DNI_REPETIDO));
 		}
 	}

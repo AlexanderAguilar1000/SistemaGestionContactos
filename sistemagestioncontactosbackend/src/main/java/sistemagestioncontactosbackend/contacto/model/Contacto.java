@@ -2,8 +2,11 @@ package sistemagestioncontactosbackend.contacto.model;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -79,12 +82,41 @@ public class Contacto {
 		this.actualizadoEn = this.creadoEn;
 	}
 
+	/** Cambia los datos propios (RF-17). Deben llegar ya validados y normalizados, como en el constructor. */
+	public void actualizarDatos(String primerNombre, String segundoNombre, String apellidoPaterno,
+			String apellidoMaterno, String dni, String textoBusqueda) {
+		this.primerNombre = primerNombre;
+		this.segundoNombre = segundoNombre;
+		this.apellidoPaterno = apellidoPaterno;
+		this.apellidoMaterno = apellidoMaterno;
+		this.dni = dni;
+		this.textoBusqueda = textoBusqueda;
+		this.actualizadoEn = Instant.now();
+	}
+
 	public void agregarTelefono(String numero) {
 		telefonos.add(new Telefono(this, numero));
 	}
 
 	public void agregarCorreo(String correo) {
 		correos.add(new CorreoContacto(this, correo));
+	}
+
+	/**
+	 * Deja exactamente estos teléfonos (RF-17): quita los que ya no están y añade los nuevos. Los que se
+	 * mantienen no se tocan, para no borrar y volver a insertar el mismo número (UNIQUE por contacto).
+	 */
+	public void reemplazarTelefonos(Collection<String> numeros) {
+		telefonos.removeIf(telefono -> !numeros.contains(telefono.getNumero()));
+		Set<String> actuales = telefonos.stream().map(Telefono::getNumero).collect(Collectors.toSet());
+		numeros.stream().filter(numero -> !actuales.contains(numero)).forEach(this::agregarTelefono);
+	}
+
+	/** Igual que {@link #reemplazarTelefonos} para los correos. */
+	public void reemplazarCorreos(Collection<String> direcciones) {
+		correos.removeIf(correo -> !direcciones.contains(correo.getCorreo()));
+		Set<String> actuales = correos.stream().map(CorreoContacto::getCorreo).collect(Collectors.toSet());
+		direcciones.stream().filter(direccion -> !actuales.contains(direccion)).forEach(this::agregarCorreo);
 	}
 
 	public Long getId() {

@@ -67,7 +67,55 @@ public class ContactoController {
 	public String detalle(@PathVariable Long id, Model modelo) {
 		modelo.addAttribute("contacto", servicio.detalle(id));//esto permite enviar del controlador a la vista un objeto , pero lo hace
 		                                                      //con una etiqueta .entonces en la vista pongo contacto y este tendra acceso al objeto ContactoDetalle
+		modelo.addAttribute("idContacto", id);// para el enlace "Editar"
 		return "contactos/detalle";
+	}
+
+	/** Página de confirmación. Solo muestra: nunca elimina con GET (RF-18). */
+	@GetMapping("/contactos/{id}/eliminar")
+	public String confirmarEliminar(@PathVariable Long id, Model modelo) {
+		modelo.addAttribute("contacto", servicio.detalle(id));
+		modelo.addAttribute("idContacto", id);
+		return "contactos/confirmar-eliminar";
+	}
+
+	/** Elimina el contacto, tras la confirmación, y vuelve a la lista (RF-18). Exige token CSRF. */
+	@PostMapping("/contactos/{id}/eliminar")
+	public String eliminar(@PathVariable Long id, RedirectAttributes redireccion) {
+		servicio.eliminar(id);
+		redireccion.addFlashAttribute("aviso", "Contacto eliminado");
+		return "redirect:/contactos";//redirect lo que hace es llamar a otro endpoind  no te lleva a ninguna plantilla , te envia a la lista de contactos a direcciona
+	}
+
+	/**
+	 * Formulario para editar un contacto, con sus datos actuales (RF-17). Con <code>idContacto</code> en
+	 * el modelo, el mismo formulario del registro se envía a /contactos/{id}.
+	 */
+	@GetMapping("/contactos/{id}/editar")
+	public String editar(@PathVariable Long id, Model modelo) {
+		modelo.addAttribute("contacto", servicio.paraEditar(id));
+		modelo.addAttribute("idContacto", id);
+		return "contactos/formulario";
+	}
+
+	/**
+	 * Guarda los cambios de un contacto (RF-17, RF-11). Si algo no cumple las reglas, vuelve al formulario
+	 * de edición con cada error junto a su campo y lo escrito conservado.
+	 */
+	@PostMapping("/contactos/{id}")
+	public String actualizar(@PathVariable Long id, @ModelAttribute("contacto") ContactoForm formulario,
+			BindingResult resultado, Model modelo, RedirectAttributes redireccion) {
+		try {
+			servicio.actualizar(id, formulario);
+			redireccion.addFlashAttribute("aviso", "Contacto actualizado");
+			return "redirect:/contactos/" + id;
+		}
+		catch (ReglaNegocioException rechazo) {
+			//si hay errores se asocia a cada elemento del contacto @ModelAttribute("contacto") ContactoForm formulario mira esto  y al final lo muestra en el formulario que fallo 
+			rechazo.getErrores().forEach(error -> resultado.rejectValue(error.campo(), "regla", error.mensaje()));
+			modelo.addAttribute("idContacto", id);
+			return "contactos/formulario";
+		}
 	}
 
 }
