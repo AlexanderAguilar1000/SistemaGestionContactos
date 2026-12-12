@@ -17,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
@@ -151,6 +153,7 @@ class EdicionDeContactoTest {
 						.param("primerNombre", "María")
 						.param("apellidoPaterno", "Pérez")
 						.param("dni", "00000284")
+						.param("tipo", "CLIENTE")
 						.param("telefonos[0].numero", "987654321")
 						.param("correos[0].correo", "maria@ejemplo.pe"))
 				.andExpect(status().isFound());
@@ -227,6 +230,72 @@ class EdicionDeContactoTest {
 				.andExpect(content().string(containsString("El DNI debe tener 8 dígitos")));
 	}
 
+	// Tipo de contacto (T-05, RF-19)
+
+	@Test
+	void elFormularioDeEdicionTieneMarcadoElTipoActual() throws Exception {
+		Long id = servicio.crear(contactoConDosTelefonosYDosCorreos("00000292", "PROVEEDOR"));
+
+		String pagina = mvc.perform(get("/contactos/{id}/editar", id).with(CON_SESION))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+
+		assertThat(radioDelTipo(pagina, "PROVEEDOR")).contains("checked");
+		assertThat(radioDelTipo(pagina, "CLIENTE")).doesNotContain("checked");
+		assertThat(radioDelTipo(pagina, "AMBOS")).doesNotContain("checked");
+	}
+
+	@Test
+	void cambiarDeClienteAAmbosSeGuardaYElDetalleMuestraAmbos() throws Exception {
+		Long id = servicio.crear(contactoConDosTelefonosYDosCorreos("00000293"));
+
+		mvc.perform(envio(id, "00000293", true, "AMBOS")
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isFound())
+				.andExpect(redirectedUrl("/contactos/" + id))
+				.andExpect(flash().attribute("aviso", "Contacto actualizado"));
+
+		assertThat(tipoGuardado(id)).isEqualTo("AMBOS");
+		mvc.perform(get("/contactos/{id}", id).with(CON_SESION))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString(">Ambos<")));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "VIP", "", "ambos" })
+	void editarConUnTipoInvalidoSeRechazaYElTipoGuardadoNoCambia(String tipo) throws Exception {
+		Long id = servicio.crear(contactoConDosTelefonosYDosCorreos("00000294"));
+
+		mvc.perform(envio(id, "00000294", true, tipo)
+						.param("segundoNombre", "Elena")
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("contactos/formulario"))
+				.andExpect(model().attributeHasFieldErrors("contacto", "tipo"))
+				.andExpect(content().string(allOf(
+						containsString("Elige el tipo de contacto"),
+						containsString("action=\"/contactos/" + id + "\""),
+						containsString("value=\"Elena\""))));
+
+		assertThat(tipoGuardado(id)).isEqualTo("CLIENTE");
+	}
+
+	@Test
+	void editarSinEnviarElTipoSeRechazaYElTipoGuardadoNoCambia() throws Exception {
+		Long id = servicio.crear(contactoConDosTelefonosYDosCorreos("00000295", "PROVEEDOR"));
+
+		mvc.perform(envio(id, "00000295", true, null)
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isOk())
+				.andExpect(model().attributeHasFieldErrors("contacto", "tipo"))
+				.andExpect(content().string(containsString("Elige el tipo de contacto")));
+
+		assertThat(tipoGuardado(id)).isEqualTo("PROVEEDOR");
+	}
+
 	// Contacto inexistente o id no válido
 
 	@Test
@@ -271,23 +340,48 @@ class EdicionDeContactoTest {
 
 	// Ayudas
 
-	/** Un envío de edición con los nombres de siempre (María Quispe) y el DNI dado. Cada prueba añade el resto. */
+	/** Un envío de edición con los nombres de siempre (María Quispe), el DNI dado y el tipo Cliente. Cada prueba añade el resto. */
 	private MockHttpServletRequestBuilder envio(Long id, String dni, boolean sesionSimulada) {
+		return envio(id, dni, sesionSimulada, "CLIENTE");
+	}
+
+	/** Igual que el anterior con el tipo dado; con null no se envía el campo tipo. */
+	private MockHttpServletRequestBuilder envio(Long id, String dni, boolean sesionSimulada, String tipo) {
 		MockHttpServletRequestBuilder peticion = post("/contactos/{id}", id).with(csrf());
 		if (sesionSimulada) {
 			peticion.with(CON_SESION);
 		}
-		return peticion
-				.param("primerNombre", "María")
+		peticion.param("primerNombre", "María")
 				.param("apellidoPaterno", "Quispe")
 				.param("dni", dni);
+		if (tipo != null) {
+			peticion.param("tipo", tipo);
+		}
+		return peticion;
+	}
+
+	/** La etiqueta input del radio con ese valor, tal como sale en la página. */
+	private static String radioDelTipo(String pagina, String valor) {
+		Matcher radio = Pattern.compile("<input[^>]*type=\"radio\"[^>]*value=\"" + valor + "\"[^>]*>").matcher(pagina);
+		assertThat(radio.find()).as("radio %s en la página", valor).isTrue();
+		return radio.group();
+	}
+
+	private String tipoGuardado(Long id) {
+		entidades.flush();
+		return jdbc.queryForObject("select tipo_contacto from contacto where id = ?", String.class, id);
 	}
 
 	private ContactoForm contactoConDosTelefonosYDosCorreos(String dni) {
+		return contactoConDosTelefonosYDosCorreos(dni, "CLIENTE");
+	}
+
+	private ContactoForm contactoConDosTelefonosYDosCorreos(String dni, String tipo) {
 		ContactoForm formulario = new ContactoForm();
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni(dni);
+		formulario.setTipo(tipo);
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321"), new TelefonoForm("014567890")));
 		formulario.setCorreos(List.of(new CorreoForm("maria@ejemplo.pe"), new CorreoForm("ventas@ejemplo.pe")));
 		return formulario;

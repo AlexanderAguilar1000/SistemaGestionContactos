@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import sistemagestioncontactosbackend.comun.RecursoNoEncontradoException;
 import sistemagestioncontactosbackend.contacto.model.Contacto;
+import sistemagestioncontactosbackend.contacto.model.TipoContacto;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
 
 /** Regla de negocio al eliminar un contacto (T-30, RF-18). Todos los datos son ficticios. */
@@ -27,7 +28,8 @@ class EliminacionDeContactoServiceTest {
 
 	@Test
 	void eliminaElContactoQueExiste() {
-		Contacto existente = new Contacto("María", null, "Quispe", null, "01234567", "maria quispe");
+		Contacto existente = new Contacto("María", null, "Quispe", null, "01234567", TipoContacto.CLIENTE,
+				"maria quispe");
 		when(repositorio.findById(7L)).thenReturn(Optional.of(existente));
 
 		servicio.eliminar(7L);

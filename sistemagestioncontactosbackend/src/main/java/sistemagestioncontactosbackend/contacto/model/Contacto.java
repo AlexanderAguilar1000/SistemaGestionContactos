@@ -11,6 +11,8 @@ import java.util.stream.Collectors;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -43,6 +45,11 @@ public class Contacto {
 	@Column(nullable = false, length = 8, unique = true)
 	private String dni;
 
+	/** Cliente, proveedor o ambos (RF-19). Se guarda como texto, no como número de orden. */
+	@Enumerated(EnumType.STRING)
+	@Column(name = "tipo_contacto", nullable = false, length = 10)
+	private TipoContacto tipoContacto;
+
 	/** Nombres y apellidos en minúsculas y sin tildes, para buscar (RF-15). */
 	@Column(nullable = false, length = 210)
 	private String textoBusqueda;
@@ -71,25 +78,27 @@ public class Contacto {
 
 	/** Los datos deben llegar ya validados y normalizados. Los opcionales sin contenido son null. */
 	public Contacto(String primerNombre, String segundoNombre, String apellidoPaterno, String apellidoMaterno,
-			String dni, String textoBusqueda) {
+			String dni, TipoContacto tipoContacto, String textoBusqueda) {
 		this.primerNombre = primerNombre;
 		this.segundoNombre = segundoNombre;
 		this.apellidoPaterno = apellidoPaterno;
 		this.apellidoMaterno = apellidoMaterno;
 		this.dni = dni;
+		this.tipoContacto = tipoContacto;
 		this.textoBusqueda = textoBusqueda;
 		this.creadoEn = Instant.now();
 		this.actualizadoEn = this.creadoEn;
 	}
 
-	/** Cambia los datos propios (RF-17). Deben llegar ya validados y normalizados, como en el constructor. */
+	/** Cambia los datos propios (RF-17, RF-19). Deben llegar ya validados y normalizados, como en el constructor. */
 	public void actualizarDatos(String primerNombre, String segundoNombre, String apellidoPaterno,
-			String apellidoMaterno, String dni, String textoBusqueda) {
+			String apellidoMaterno, String dni, TipoContacto tipoContacto, String textoBusqueda) {
 		this.primerNombre = primerNombre;
 		this.segundoNombre = segundoNombre;
 		this.apellidoPaterno = apellidoPaterno;
 		this.apellidoMaterno = apellidoMaterno;
 		this.dni = dni;
+		this.tipoContacto = tipoContacto;
 		this.textoBusqueda = textoBusqueda;
 		this.actualizadoEn = Instant.now();
 	}
@@ -141,6 +150,10 @@ public class Contacto {
 
 	public String getDni() {
 		return dni;
+	}
+
+	public TipoContacto getTipoContacto() {
+		return tipoContacto;
 	}
 
 	public String getTextoBusqueda() {

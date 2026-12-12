@@ -15,11 +15,13 @@ import jakarta.servlet.RequestDispatcher;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,6 +48,9 @@ class DetalleDeContactoTest {
 	@Autowired
 	private ContactoService servicio;
 
+	@Autowired
+	private JdbcTemplate jdbc;
+
 	@Test
 	void muestraLosNombresElDniLosTelefonosConFormatoLosCorreosYElAvatar() throws Exception {
 		ContactoForm formulario = formularioMinimo("00000231");
@@ -69,6 +74,39 @@ class DetalleDeContactoTest {
 						containsString("(044) 123-456"),
 						containsString("maria@ejemplo.pe"), containsString("ventas@ejemplo.pe"),
 						containsString("src=\"/img/avatar.svg\""))));
+	}
+
+	// Tipo de contacto (spec 002, T-04, RF-19)
+
+	@ParameterizedTest
+	@CsvSource({ "CLIENTE, Cliente", "PROVEEDOR, Proveedor", "AMBOS, Ambos" })
+	void elDetalleMuestraLaEtiquetaDelTipo(String tipo, String etiqueta) throws Exception {
+		ContactoForm formulario = formularioMinimo("00000233");
+		formulario.setTipo(tipo);
+		Long id = servicio.crear(formulario);
+
+		mvc.perform(get("/contactos/{id}", id).with(CON_SESION))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(
+						containsString("<dt>Tipo</dt>"), containsString("<dd>" + etiqueta + "</dd>"))));
+	}
+
+	/**
+	 * Un contacto registrado antes de la spec 002 quedó como CLIENTE al migrar (la migración se prueba en
+	 * EsquemaContactosTest). Se inserta por SQL, sin pasar por el formulario, como estaba en esa base.
+	 */
+	@Test
+	void unContactoAnteriorALaSpec002MuestraCliente() throws Exception {
+		Long id = jdbc.queryForObject("""
+				insert into contacto (primer_nombre, apellido_paterno, dni, tipo_contacto, texto_busqueda, creado_en, actualizado_en)
+				values ('Luis', 'Rojas', '00000234', 'CLIENTE', 'luis rojas', now(), now())
+				returning id
+				""", Long.class);
+
+		mvc.perform(get("/contactos/{id}", id).with(CON_SESION))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(
+						containsString("<dt>Tipo</dt>"), containsString("<dd>Cliente</dd>"))));
 	}
 
 	@Test
@@ -118,6 +156,7 @@ class DetalleDeContactoTest {
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni(dni);
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321")));
 		formulario.setCorreos(List.of(new CorreoForm("maria@ejemplo.pe")));
 		return formulario;

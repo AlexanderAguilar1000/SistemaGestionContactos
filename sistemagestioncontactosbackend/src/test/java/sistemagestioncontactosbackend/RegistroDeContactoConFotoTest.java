@@ -243,6 +243,7 @@ class RegistroDeContactoConFotoTest {
 				.param("primerNombre", "María")
 				.param("apellidoPaterno", "Quispe")
 				.param("dni", dni)
+				.param("tipo", "CLIENTE")
 				.param("telefonos[0].numero", "987654321")
 				.param("correos[0].correo", "maria@ejemplo.pe");
 		return peticion;
@@ -261,6 +262,7 @@ class RegistroDeContactoConFotoTest {
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni(dni);
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321")));
 		formulario.setCorreos(List.of(new CorreoForm("maria@ejemplo.pe")));
 		return formulario;

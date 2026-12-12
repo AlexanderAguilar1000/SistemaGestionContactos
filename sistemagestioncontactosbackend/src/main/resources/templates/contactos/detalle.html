@@ -40,6 +40,10 @@
 						<dt>DNI</dt>
 						<dd th:text="${contacto.dni}"></dd>
 					</div>
+					<div class="datos__item">
+						<dt>Tipo</dt>
+						<dd th:text="${contacto.tipo.etiqueta()}"></dd>
+					</div>
 					<div class="datos__item datos__item--ancho">
 						<dt>Teléfonos</dt>
 						<dd>

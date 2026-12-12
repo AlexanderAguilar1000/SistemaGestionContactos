@@ -29,6 +29,15 @@
 							       th:value="${pagina.termino}">
 						</div>
 					</div>
+					<!-- Filtro por tipo (RF-20). Va en el mismo formulario: un envío lleva q y tipo, y como no lleva
+					     pagina siempre vuelve a la primera página -->
+					<div class="buscador__campo">
+						<label for="tipo" class="campo__etiqueta">Tipo</label>
+						<select id="tipo" name="tipo" class="input">
+							<option th:each="filtro : ${filtrosDeTipo}" th:value="${filtro.name()}"
+							        th:text="${filtro.etiqueta()}" th:selected="${filtro == pagina.filtro}">Todos</option>
+						</select>
+					</div>
 					<button type="submit" class="btn btn--primary">Buscar</button>
 					<a th:if="${pagina.hayTermino()}" th:href="@{/contactos}" class="btn btn--secondary">Limpiar</a>
 				</form>
@@ -45,6 +54,7 @@
 								<th scope="col" class="table__foto"><span class="sr-only">Foto</span></th>
 								<th scope="col">Nombre</th>
 								<th scope="col">DNI</th>
+								<th scope="col">Tipo</th>
 								<th scope="col"><span class="sr-only">Acciones</span></th>
 							</tr>
 						</thead>
@@ -56,6 +66,7 @@
 								</td>
 								<td class="table__persona" th:text="${contacto.nombreCompleto}"></td>
 								<td class="table__dni" th:text="${contacto.dni}"></td>
+								<td th:text="${contacto.tipo.etiqueta()}"></td>
 								<td>
 									<div class="table__acciones">
 										<a th:href="@{/contactos/{id}(id=${contacto.id})}" class="btn btn--ghost btn--sm">Ver</a>

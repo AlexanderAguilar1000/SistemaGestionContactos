@@ -21,6 +21,9 @@ public class ContactoForm {
 
 	private String dni;
 
+	/** Nombre del tipo elegido (CLIENTE, PROVEEDOR o AMBOS), tal como llegó. Null: nada elegido (RF-19). */
+	private String tipo;
+
 	private MultipartFile foto;
 
 	private List<TelefonoForm> telefonos = new ArrayList<>();
@@ -75,6 +78,14 @@ public class ContactoForm {
 
 	public void setDni(String dni) {
 		this.dni = dni;
+	}
+
+	public String getTipo() {
+		return tipo;
+	}
+
+	public void setTipo(String tipo) {
+		this.tipo = tipo;
 	}
 
 	/** La foto elegida al registrar (RF-14). Es opcional y no se conserva si el formulario vuelve con errores. */

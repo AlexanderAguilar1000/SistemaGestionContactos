@@ -200,6 +200,7 @@ class EliminacionDeContactoTest {
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni(dni);
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321"), new TelefonoForm("014567890")));
 		formulario.setCorreos(List.of(new CorreoForm("maria@ejemplo.pe"), new CorreoForm("ventas@ejemplo.pe")));
 		return formulario;

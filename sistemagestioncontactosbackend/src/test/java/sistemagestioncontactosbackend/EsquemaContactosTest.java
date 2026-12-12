@@ -41,6 +41,10 @@ class EsquemaContactosTest {
 		String esquema = "prueba_" + UUID.randomUUID().toString().replace("-", "");
 		jdbc.execute("create schema " + esquema);
 		jdbc.execute("set local search_path to " + esquema);
+		ejecutarElEsquema();
+	}
+
+	private void ejecutarElEsquema() {
 		Connection conexionDeLaPrueba = DataSourceUtils.getConnection(dataSource);
 		ScriptUtils.executeSqlScript(conexionDeLaPrueba, new ClassPathResource("schema.sql"));
 	}
@@ -65,6 +69,83 @@ class EsquemaContactosTest {
 	@ValueSource(strings = { "1234567", "1234567A", "1234 678" })
 	void rechazaUnDniQueNoSeaDeOchoDigitos(String dni) {
 		assertRechazo(() -> insertarContacto(dni), "ck_contacto_dni");
+	}
+
+	// Tipo de contacto (spec 002, T-01, RF-19, RNF-03)
+
+	@ParameterizedTest
+	@ValueSource(strings = { "CLIENTE", "PROVEEDOR", "AMBOS" })
+	void aceptaCadaTipoDeContacto(String tipo) {
+		Long id = insertarContactoConTipo("01234567", "Quispe", tipo);
+
+		assertThat(jdbc.queryForObject("select tipo_contacto from contacto where id = ?", String.class, id))
+				.isEqualTo(tipo);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "VIP", "", "cliente", "Ambos" })
+	void rechazaUnTipoDeContactoInventadoOVacio(String tipo) {
+		assertRechazo(() -> insertarContactoConTipo("01234567", "Quispe", tipo), "ck_contacto_tipo");
+	}
+
+	@Test
+	void rechazaUnTipoDeContactoNulo() {
+		assertRechazo(() -> insertarContactoConTipo("01234567", "Quispe", null), "tipo_contacto");
+	}
+
+	@Test
+	void rechazaUnContactoInsertadoSinTipo() {
+		assertRechazo(() -> jdbc.update("""
+				insert into contacto (primer_nombre, apellido_paterno, dni, texto_busqueda, creado_en, actualizado_en)
+				values ('Persona', 'Quispe', '01234567', 'persona ficticia', now(), now())
+				"""), "tipo_contacto");
+	}
+
+	@Test
+	void losContactosAnterioresALaSpec002QuedanComoClienteSinPerderDatos() {
+		// Se reproduce una base creada antes de la spec 002: sin la columna y con contactos
+		jdbc.execute("alter table contacto drop column tipo_contacto");
+		jdbc.update("""
+				insert into contacto (primer_nombre, apellido_paterno, dni, texto_busqueda, creado_en, actualizado_en)
+				values ('Persona', 'Quispe', '01234567', 'persona quispe', now(), now()),
+				       ('Otra', 'Ñahui', '76543210', 'otra nahui', now(), now())
+				""");
+
+		ejecutarElEsquema();
+
+		assertThat(jdbc.queryForList("select tipo_contacto from contacto", String.class))
+				.containsExactly("CLIENTE", "CLIENTE");
+		assertThat(jdbc.queryForList("select dni from contacto order by dni", String.class))
+				.containsExactly("01234567", "76543210");
+	}
+
+	@Test
+	void despuesDeMigrarLaBaseYaNoInventaUnTipoParaUnContactoNuevo() {
+		jdbc.execute("alter table contacto drop column tipo_contacto");
+		ejecutarElEsquema();
+
+		// Una prueba por rechazo: tras el primer error PostgreSQL aborta la transacción
+		assertRechazo(() -> jdbc.update("""
+				insert into contacto (primer_nombre, apellido_paterno, dni, texto_busqueda, creado_en, actualizado_en)
+				values ('Nueva', 'Rojas', '11111111', 'nueva rojas', now(), now())
+				"""), "tipo_contacto");
+	}
+
+	@Test
+	void despuesDeMigrarLaBaseSigueRechazandoUnTipoInventado() {
+		jdbc.execute("alter table contacto drop column tipo_contacto");
+		ejecutarElEsquema();
+
+		assertRechazo(() -> insertarContactoConTipo("22222222", "Rojas", "VIP"), "ck_contacto_tipo");
+	}
+
+	@Test
+	void ejecutarElEsquemaDosVecesNoFallaNiCambiaElTipoDeLosContactos() {
+		insertarContactoConTipo("01234567", "Quispe", "PROVEEDOR");
+
+		ejecutarElEsquema();
+
+		assertThat(jdbc.queryForObject("select tipo_contacto from contacto", String.class)).isEqualTo("PROVEEDOR");
 	}
 
 	// Teléfonos (RF-12)
@@ -228,11 +309,15 @@ class EsquemaContactosTest {
 	}
 
 	private Long insertarContacto(String dni, String apellidoPaterno) {
+		return insertarContactoConTipo(dni, apellidoPaterno, "CLIENTE");
+	}
+
+	private Long insertarContactoConTipo(String dni, String apellidoPaterno, String tipo) {
 		return jdbc.queryForObject("""
-				insert into contacto (primer_nombre, apellido_paterno, dni, texto_busqueda, creado_en, actualizado_en)
-				values ('Persona', ?, ?, 'persona ficticia', now(), now())
+				insert into contacto (primer_nombre, apellido_paterno, dni, tipo_contacto, texto_busqueda, creado_en, actualizado_en)
+				values ('Persona', ?, ?, ?, 'persona ficticia', now(), now())
 				returning id
-				""", Long.class, apellidoPaterno, dni);
+				""", Long.class, apellidoPaterno, dni, tipo);
 	}
 
 	private void insertarTelefono(Long contacto, String numero) {

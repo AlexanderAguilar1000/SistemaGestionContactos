@@ -12,7 +12,9 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import sistemagestioncontactosbackend.comun.ReglaNegocioException;
 import sistemagestioncontactosbackend.contacto.dto.ContactoForm;
+import sistemagestioncontactosbackend.contacto.model.TipoContacto;
 import sistemagestioncontactosbackend.contacto.service.ContactoService;
+import sistemagestioncontactosbackend.contacto.service.FiltroTipo;
 
 @Controller
 public class ContactoController {
@@ -23,6 +25,12 @@ public class ContactoController {
 		this.servicio = servicio;
 	}
 
+	/** Los tipos que ofrece el formulario (RF-19). Va en el modelo de todas las páginas, también al volver con errores. */
+	@ModelAttribute("tiposDeContacto")
+	public TipoContacto[] tiposDeContacto() {
+		return TipoContacto.values();
+	}
+
 	/**
 	 * Página a la que se llega tras iniciar sesión (RF-01): la lista de contactos de 10 en 10 (RF-15).
 	 * Con <code>q</code> muestra solo los que coinciden con la búsqueda. El término y el número de página
@@ -30,8 +38,9 @@ public class ContactoController {
 	 */
 	@GetMapping("/contactos")
 	public String lista(@RequestParam(required = false) String q, @RequestParam(required = false) String pagina,
-			Model modelo) {
-		modelo.addAttribute("pagina", servicio.buscar(q, pagina));
+			@RequestParam(required = false) String tipo, Model modelo) {
+		modelo.addAttribute("pagina", servicio.buscar(q, pagina, tipo));
+		modelo.addAttribute("filtrosDeTipo", FiltroTipo.values());// las opciones del selector (RF-20)
 		return "contactos/lista";
 	}
 

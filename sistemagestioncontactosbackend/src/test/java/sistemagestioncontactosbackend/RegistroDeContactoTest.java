@@ -24,6 +24,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.servlet.http.Cookie;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -98,6 +100,104 @@ class RegistroDeContactoTest {
 						containsString("name=\"correos[0].correo\""), containsString("name=\"correos[4].correo\""),
 						// th:action añade el token CSRF
 						containsString("name=\"_csrf\""))));
+	}
+
+	// Tipo de contacto (spec 002, T-02, RF-19)
+
+	@Test
+	void elFormularioNuevoOfreceClienteProveedorYAmbosSinNingunoMarcado() throws Exception {
+		mvc.perform(get("/contactos/nuevo").with(CON_SESION))
+				.andExpect(status().isOk())
+				.andExpect(content().string(allOf(
+						containsString("type=\"radio\""),
+						containsString("name=\"tipo\""),
+						containsString("value=\"CLIENTE\""), containsString("value=\"PROVEEDOR\""),
+						containsString("value=\"AMBOS\""),
+						containsString(">Cliente<"), containsString(">Proveedor<"), containsString(">Ambos<"),
+						not(containsString("checked")))));
+	}
+
+	@Test
+	void registraUnContactoComoProveedorYLlevaASuDetalle() throws Exception {
+		mvc.perform(envioSinTipo("00000251", true)
+						.param("tipo", "PROVEEDOR")
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isFound())
+				.andExpect(redirectedUrlPattern("/contactos/*"))
+				.andExpect(flash().attribute("aviso", "Contacto registrado"));
+
+		entidades.flush();
+		assertThat(tipoGuardado("00000251")).isEqualTo("PROVEEDOR");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "CLIENTE", "PROVEEDOR", "AMBOS" })
+	void guardaCadaTipoElegidoEnElFormulario(String tipo) throws Exception {
+		mvc.perform(envioSinTipo("00000252", true)
+						.param("tipo", tipo)
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isFound());
+
+		entidades.flush();
+		assertThat(tipoGuardado("00000252")).isEqualTo(tipo);
+	}
+
+	// Rechazo del tipo (T-03, RF-19, RNF-03)
+
+	@Test
+	void sinElegirTipoSeRechazaJuntoAlCampoYConservaLoEscrito() throws Exception {
+		long antes = contarContactos();
+
+		mvc.perform(envioSinTipo("00000261", true)
+						.param("segundoNombre", "Elena")
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("contactos/formulario"))
+				.andExpect(model().attributeHasFieldErrors("contacto", "tipo"))
+				.andExpect(model().errorCount(1))
+				.andExpect(content().string(allOf(
+						containsString("Elige el tipo de contacto"),
+						containsString("value=\"Elena\""), containsString("value=\"Quispe\""),
+						containsString("value=\"00000261\""), containsString("value=\"987654321\""),
+						containsString("value=\"maria@ejemplo.pe\""),
+						// los tres tipos siguen disponibles y ninguno queda marcado
+						containsString("value=\"CLIENTE\""), containsString("value=\"PROVEEDOR\""),
+						containsString("value=\"AMBOS\""), not(containsString("checked")))));
+
+		entidades.flush();
+		assertThat(contarContactos()).isEqualTo(antes);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "VIP", "", "cliente" })
+	void unTipoInventadoAlterandoLaPeticionSeRechazaConElMismoMensajeYNoGuardaNada(String tipo) throws Exception {
+		long antes = contarContactos();
+
+		mvc.perform(envioSinTipo("00000262", true)
+						.param("tipo", tipo)
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("contactos/formulario"))
+				.andExpect(model().attributeHasFieldErrors("contacto", "tipo"))
+				.andExpect(content().string(containsString("Elige el tipo de contacto")));
+
+		entidades.flush();
+		assertThat(contarContactos()).isEqualTo(antes);
+	}
+
+	@Test
+	void alVolverConErroresElTipoElegidoSigueMarcado() throws Exception {
+		mvc.perform(envio("1234567")
+						.param("telefonos[0].numero", "987654321")
+						.param("correos[0].correo", "maria@ejemplo.pe"))
+				.andExpect(status().isOk())
+				.andExpect(model().attributeHasFieldErrors("contacto", "dni"))
+				.andExpect(content().string(allOf(containsString("checked"),
+						not(containsString("Elige el tipo de contacto")))));
 	}
 
 	// Caso válido
@@ -278,6 +378,11 @@ class RegistroDeContactoTest {
 
 	/** Con sesionSimulada = false, la sesión es la que lleve la petición (una cookie real). */
 	private MockHttpServletRequestBuilder envio(String dni, boolean sesionSimulada) {
+		return envioSinTipo(dni, sesionSimulada).param("tipo", "CLIENTE");
+	}
+
+	/** Igual que envio, pero sin el tipo: para probar que se rechaza. */
+	private MockHttpServletRequestBuilder envioSinTipo(String dni, boolean sesionSimulada) {
 		MockHttpServletRequestBuilder peticion = post("/contactos").with(csrf());
 		if (sesionSimulada) {
 			peticion.with(CON_SESION);
@@ -293,9 +398,14 @@ class RegistroDeContactoTest {
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni(dni);
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321")));
 		formulario.setCorreos(List.of(new CorreoForm("maria@ejemplo.pe")));
 		return formulario;
+	}
+
+	private String tipoGuardado(String dni) {
+		return jdbc.queryForObject("select tipo_contacto from contacto where dni = ?", String.class, dni);
 	}
 
 	private long contarContactos() {

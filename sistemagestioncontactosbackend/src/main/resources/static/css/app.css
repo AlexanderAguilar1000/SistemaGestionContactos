@@ -991,3 +991,17 @@ img.avatar {
 form.table__acciones {
   margin: 0;
 }
+
+/* Tipo de contacto: los tres radios en una fila (RF-19) */
+
+.opciones-tipo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.opcion-tipo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

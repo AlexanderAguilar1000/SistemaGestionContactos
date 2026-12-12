@@ -28,6 +28,7 @@ import sistemagestioncontactosbackend.contacto.dto.CorreoForm;
 import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
 import sistemagestioncontactosbackend.contacto.model.Contacto;
 import sistemagestioncontactosbackend.contacto.model.CorreoContacto;
+import sistemagestioncontactosbackend.contacto.model.TipoContacto;
 import sistemagestioncontactosbackend.contacto.model.Telefono;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
 
@@ -47,7 +48,8 @@ class EdicionDeContactoServiceTest {
 
 	@BeforeEach
 	void existeUnContactoConDosTelefonosYDosCorreos() {
-		existente = new Contacto("María", null, "Quispe", "Ñahui", "01234567", "maria quispe nahui");
+		existente = new Contacto("María", null, "Quispe", "Ñahui", "01234567", TipoContacto.CLIENTE,
+				"maria quispe nahui");
 		existente.agregarTelefono("987654321");
 		existente.agregarTelefono("014567890");
 		existente.agregarCorreo("maria@ejemplo.pe");
@@ -196,6 +198,38 @@ class EdicionDeContactoServiceTest {
 		assertThat(rechazo).hasMessageNotContaining("76543210").hasNoCause();
 	}
 
+	// Tipo de contacto (T-05, RF-19)
+
+	@Test
+	void elFormularioDeEdicionTraeElTipoActual() {
+		assertThat(servicio.paraEditar(ID).getTipo()).isEqualTo("CLIENTE");
+	}
+
+	@Test
+	void cambiaElTipoDeClienteAAmbos() {
+		ContactoForm formulario = formularioValido();
+		formulario.setTipo("AMBOS");
+
+		servicio.actualizar(ID, formulario);
+
+		assertThat(existente.getTipoContacto()).isEqualTo(TipoContacto.AMBOS);
+		verify(repositorio).flush();
+	}
+
+	@Test
+	void rechazaEditarSinTipoOConUnTipoInventadoYNoCambiaElTipo() {
+		for (String tipo : Arrays.asList(null, "", "   ", "VIP", "ambos ")) {
+			ContactoForm formulario = formularioValido();
+			formulario.setPrimerNombre("Otra");
+			formulario.setTipo(tipo);
+
+			assertRechazo(formulario, tuple("tipo", "Elige el tipo de contacto"));
+
+			assertThat(existente.getTipoContacto()).isEqualTo(TipoContacto.CLIENTE);
+			assertThat(existente.getPrimerNombre()).isEqualTo("María");
+		}
+	}
+
 	// Ayudas
 
 	/** El contacto existente, sin cambios. Cada prueba modifica lo que necesita. */
@@ -205,6 +239,7 @@ class EdicionDeContactoServiceTest {
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setApellidoMaterno("Ñahui");
 		formulario.setDni("01234567");
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(telefonos("987654321", "014567890"));
 		formulario.setCorreos(correos("maria@ejemplo.pe", "ventas@ejemplo.pe"));
 		return formulario;

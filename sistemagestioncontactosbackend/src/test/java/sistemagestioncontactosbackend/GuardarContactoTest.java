@@ -80,6 +80,7 @@ class GuardarContactoTest {
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni(dni);
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(List.of(new TelefonoForm(telefono)));
 		formulario.setCorreos(List.of(new CorreoForm("compartido@ejemplo.pe")));
 		return formulario;

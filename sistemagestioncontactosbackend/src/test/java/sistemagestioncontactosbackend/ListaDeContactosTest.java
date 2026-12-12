@@ -28,6 +28,7 @@ import sistemagestioncontactosbackend.contacto.dto.ContactoForm;
 import sistemagestioncontactosbackend.contacto.dto.CorreoForm;
 import sistemagestioncontactosbackend.contacto.dto.PaginaDeContactos;
 import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
+import sistemagestioncontactosbackend.contacto.model.TipoContacto;
 import sistemagestioncontactosbackend.contacto.service.ContactoService;
 
 /**
@@ -214,6 +215,67 @@ class ListaDeContactosTest {
 				.andExpect(content().string(not(containsString("987 654 321"))));
 	}
 
+	// Tipo de contacto (T-07, RF-19)
+
+	@Test
+	void cadaFilaDeLaListaLlevaElTipoDelContacto() {
+		Long cliente = crear("Ana", "Aguilar", null, "CLIENTE");
+		Long proveedor = crear("Beto", "Benites", null, "PROVEEDOR");
+		Long ambos = crear("Carla", "Castro", null, "AMBOS");
+
+		assertThat(servicio.listar("0").contactos()).extracting(c -> c.id(), c -> c.tipo())
+				.containsExactly(
+						org.assertj.core.api.Assertions.tuple(cliente, TipoContacto.CLIENTE),
+						org.assertj.core.api.Assertions.tuple(proveedor, TipoContacto.PROVEEDOR),
+						org.assertj.core.api.Assertions.tuple(ambos, TipoContacto.AMBOS));
+	}
+
+	@Test
+	void laPantallaMuestraLaColumnaTipoYLaEtiquetaDeCadaFila() throws Exception {
+		crear("Ana", "Aguilar", null, "CLIENTE");
+		crear("Beto", "Benites", null, "PROVEEDOR");
+		crear("Carla", "Castro", null, "AMBOS");
+
+		String completa = mvc.perform(get("/contactos").with(CON_SESION))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString();
+
+		assertThat(completa).contains(">Tipo<");
+		// solo el cuerpo de la tabla: el selector del buscador también tiene las palabras Cliente y Proveedor
+		String pagina = completa.substring(completa.indexOf("<tbody"));
+		// cada etiqueta sale en la fila de su contacto, en el orden de la lista
+		assertThat(pagina.indexOf("Ana Aguilar")).isLessThan(pagina.indexOf(">Cliente<"));
+		assertThat(pagina.indexOf(">Cliente<")).isLessThan(pagina.indexOf("Beto Benites"));
+		assertThat(pagina.indexOf("Beto Benites")).isLessThan(pagina.indexOf(">Proveedor<"));
+		assertThat(pagina.indexOf(">Proveedor<")).isLessThan(pagina.indexOf("Carla Castro"));
+		assertThat(pagina.indexOf("Carla Castro")).isLessThan(pagina.indexOf(">Ambos<"));
+	}
+
+	@Test
+	void elTipoTambienSaleEnLosResultadosDeLaBusqueda() throws Exception {
+		crear("Beto", "Benites", null, "PROVEEDOR");
+
+		mvc.perform(get("/contactos").param("q", "benites").with(CON_SESION))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString(">Proveedor<")));
+		mvc.perform(get("/contactos").param("q", "70000000").with(CON_SESION))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString(">Proveedor<")));
+	}
+
+	@Test
+	void conTipoElOrdenYLaPaginacionDe10En10NoCambian() throws Exception {
+		crearVarios(25);
+		// el tipo no influye en el orden: Zamora, de Proveedor, sigue al final
+		crear("Zoe", "Zamora", null, "PROVEEDOR");
+
+		assertThat(servicio.listar("0").contactos()).hasSize(10);
+		assertThat(servicio.listar("2").contactos()).hasSize(6);
+		assertThat(servicio.listar("2").contactos()).last()
+				.extracting(c -> c.nombreCompleto()).isEqualTo("Zoe Zamora");
+		assertThat(servicio.listar("0").totalPaginas()).isEqualTo(3);
+	}
+
 	// Ayudas
 
 	/** Nombres como se muestran en la lista, en el orden en que salen. */
@@ -227,11 +289,16 @@ class ListaDeContactosTest {
 	}
 
 	private Long crear(String primerNombre, String apellidoPaterno, String apellidoMaterno) {
+		return crear(primerNombre, apellidoPaterno, apellidoMaterno, "CLIENTE");
+	}
+
+	private Long crear(String primerNombre, String apellidoPaterno, String apellidoMaterno, String tipo) {
 		ContactoForm formulario = new ContactoForm();
 		formulario.setPrimerNombre(primerNombre);
 		formulario.setApellidoPaterno(apellidoPaterno);
 		formulario.setApellidoMaterno(apellidoMaterno);
 		formulario.setDni(String.valueOf(siguienteDni++));
+		formulario.setTipo(tipo);
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321")));
 		formulario.setCorreos(List.of(new CorreoForm("persona@ejemplo.pe")));
 		return servicio.crear(formulario);

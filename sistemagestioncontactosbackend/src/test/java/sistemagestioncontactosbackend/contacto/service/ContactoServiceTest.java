@@ -18,6 +18,7 @@ import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -31,6 +32,7 @@ import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
 import sistemagestioncontactosbackend.contacto.model.Contacto;
 import sistemagestioncontactosbackend.contacto.model.CorreoContacto;
 import sistemagestioncontactosbackend.contacto.model.Telefono;
+import sistemagestioncontactosbackend.contacto.model.TipoContacto;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
 
 /** Reglas de negocio al guardar un contacto (T-22, RF-09, RF-11, RF-12, RF-13). Todos los datos son ficticios. */
@@ -149,8 +151,32 @@ class ContactoServiceTest {
 				tuple("primerNombre", "Este campo es obligatorio"),
 				tuple("apellidoPaterno", "Este campo es obligatorio"),
 				tuple("dni", "El DNI debe tener 8 dígitos"),
+				tuple("tipo", "Elige el tipo de contacto"),
 				tuple("telefonos", "Ingresa al menos un teléfono"),
 				tuple("correos", "Ingresa al menos un correo"));
+	}
+
+	// Tipo de contacto (spec 002, T-03, RF-19, RNF-03)
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@ValueSource(strings = { "   ", "VIP", "cliente", "Ambos", "TODOS", "CLIENTE,VIP" })
+	void rechazaUnContactoSinTipoOConUnTipoInventado(String tipo) {
+		ContactoForm formulario = formularioValido();
+		formulario.setTipo(tipo);
+
+		assertRechazo(formulario, tuple("tipo", "Elige el tipo de contacto"));
+	}
+
+	@Test
+	void elErrorDelTipoSeSumaAlDeLosDemasCampos() {
+		ContactoForm formulario = formularioValido();
+		formulario.setTipo("VIP");
+		formulario.setDni("123");
+
+		assertRechazo(formulario,
+				tuple("dni", "El DNI debe tener 8 dígitos"),
+				tuple("tipo", "Elige el tipo de contacto"));
 	}
 
 	@Test
@@ -246,9 +272,28 @@ class ContactoServiceTest {
 		formulario.setPrimerNombre("María");
 		formulario.setApellidoPaterno("Quispe");
 		formulario.setDni("01234567");
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(telefonos("987654321"));
 		formulario.setCorreos(correos("maria.quispe@ejemplo.pe"));
 		return formulario;
+	}
+
+	@ParameterizedTest
+	@EnumSource(TipoContacto.class)
+	void guardaElContactoConElTipoElegido(TipoContacto tipo) {
+		ContactoForm formulario = formularioValido();
+		formulario.setTipo(tipo.name());
+
+		assertThat(crearYCapturar(formulario).getTipoContacto()).isEqualTo(tipo);
+	}
+
+	@ParameterizedTest
+	@EnumSource(TipoContacto.class)
+	void elDetalleLlevaElTipoDelContacto(TipoContacto tipo) {
+		Contacto contacto = new Contacto("María", null, "Quispe", null, "01234567", tipo, "maria quispe");
+		when(repositorio.findById(7L)).thenReturn(java.util.Optional.of(contacto));
+
+		assertThat(servicio.detalle(7L).tipo()).isEqualTo(tipo);
 	}
 
 	private static List<TelefonoForm> telefonos(String... numeros) {

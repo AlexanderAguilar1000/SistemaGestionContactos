@@ -195,7 +195,7 @@ Una pequeña empresa guarda los datos de sus clientes y proveedores en hojas de 
 ## 7. Fuera de alcance (MVP)
 - Auto-registro, recuperación de contraseña por correo y verificación en dos pasos.
 - Documentos que no sean DNI (carné de extranjería, RUC, pasaporte) y contactos que sean empresas.
-- Clasificación de contactos como cliente o proveedor.
+- Clasificación de contactos como cliente o proveedor. (Ya no está fuera de alcance: la cubre la spec 002.)
 - Eliminación lógica, papelera e historial de cambios o auditoría.
 - Importar o exportar (Excel, CSV) y migrar las hojas de cálculo actuales.
 - Contactos privados por usuario: todos los usuarios ven todos los contactos.

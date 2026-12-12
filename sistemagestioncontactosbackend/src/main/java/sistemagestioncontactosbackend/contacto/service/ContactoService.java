@@ -33,6 +33,7 @@ import sistemagestioncontactosbackend.contacto.dto.TelefonoForm;
 import sistemagestioncontactosbackend.contacto.model.Contacto;
 import sistemagestioncontactosbackend.contacto.model.CorreoContacto;
 import sistemagestioncontactosbackend.contacto.model.Telefono;
+import sistemagestioncontactosbackend.contacto.model.TipoContacto;
 import sistemagestioncontactosbackend.contacto.repository.ContactoRepository;
 import sistemagestioncontactosbackend.foto.model.FotoContacto;
 import sistemagestioncontactosbackend.foto.repository.FotoContactoRepository;
@@ -67,6 +68,8 @@ public class ContactoService {
 
 	/** Nombre de la restricción UNIQUE del DNI en schema.sql. */
 	private static final String RESTRICCION_DNI = "uq_contacto_dni";
+
+	private static final String MENSAJE_TIPO = "Elige el tipo de contacto";
 
 	private final ContactoRepository repositorio;
 
@@ -103,7 +106,7 @@ public class ContactoService {
 		DatosValidados datos = validar(formulario, null, true);
 
 		Contacto contacto = new Contacto(datos.primerNombre(), datos.segundoNombre(), datos.apellidoPaterno(),
-				datos.apellidoMaterno(), formulario.getDni(), datos.textoBusqueda());
+				datos.apellidoMaterno(), formulario.getDni(), datos.tipo(), datos.textoBusqueda());
 		datos.telefonos().forEach(contacto::agregarTelefono);
 		datos.correos().forEach(contacto::agregarCorreo);
 
@@ -137,6 +140,7 @@ public class ContactoService {
 		formulario.setApellidoPaterno(contacto.getApellidoPaterno());
 		formulario.setApellidoMaterno(contacto.getApellidoMaterno());
 		formulario.setDni(contacto.getDni());
+		formulario.setTipo(contacto.getTipoContacto().name());// así sale marcado el tipo actual (RF-19)
 		List<TelefonoForm> telefonos = new ArrayList<>(
 				contacto.getTelefonos().stream().map(telefono -> new TelefonoForm(telefono.getNumero())).toList());
 		while (telefonos.size() < MAXIMO_TELEFONOS) {
@@ -166,7 +170,7 @@ public class ContactoService {
 		DatosValidados datos = validar(formulario, id, false);// la foto al editar llega con T-36
 
 		contacto.actualizarDatos(datos.primerNombre(), datos.segundoNombre(), datos.apellidoPaterno(),
-				datos.apellidoMaterno(), formulario.getDni(), datos.textoBusqueda());
+				datos.apellidoMaterno(), formulario.getDni(), datos.tipo(), datos.textoBusqueda());
 		contacto.reemplazarTelefonos(datos.telefonos());
 		contacto.reemplazarCorreos(datos.correos());
 
@@ -197,7 +201,7 @@ public class ContactoService {
 
 	/** Datos de un formulario que ya pasaron todas las reglas, listos para guardar. */
 	private record DatosValidados(String primerNombre, String segundoNombre, String apellidoPaterno,
-			String apellidoMaterno, String textoBusqueda, Set<String> telefonos, Set<String> correos,
+			String apellidoMaterno, TipoContacto tipo, String textoBusqueda, Set<String> telefonos, Set<String> correos,
 			byte[] foto, TipoImagen tipoFoto) {
 	}
 
@@ -217,6 +221,7 @@ public class ContactoService {
 		validarNombre("apellidoPaterno", formulario.getApellidoPaterno(), true, errores);
 		validarNombre("apellidoMaterno", formulario.getApellidoMaterno(), false, errores);
 		validarDni(formulario.getDni(), idPropio, errores);
+		TipoContacto tipo = validarTipo(formulario.getTipo(), errores);// al registrar y al editar (RF-19)
 
 //valida la lista con la cantidad de telefonos y correos que envia el usuario
 		Set<String> telefonos = validarLista(
@@ -252,9 +257,18 @@ public class ContactoService {
 		String segundoNombre = opcional(formulario.getSegundoNombre());
 		String apellidoPaterno = normalizadorTexto.limpiar(formulario.getApellidoPaterno());
 		String apellidoMaterno = opcional(formulario.getApellidoMaterno());
-		return new DatosValidados(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno,
+		return new DatosValidados(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno, tipo,
 				normalizadorTexto.textoDeBusqueda(primerNombre, segundoNombre, apellidoPaterno, apellidoMaterno),
 				telefonos, correos, foto, tipoFoto);
+	}
+
+	/** El tipo debe ser exactamente uno de los tres nombres (RF-19, RNF-03); si no, se añade el error. */
+	private TipoContacto validarTipo(String texto, List<ErrorDeCampo> errores) {
+		Optional<TipoContacto> tipo = TipoContacto.desde(texto);
+		if (tipo.isEmpty()) {
+			errores.add(new ErrorDeCampo("tipo", MENSAJE_TIPO));
+		}
+		return tipo.orElse(null);
 	}
 
 	/**
@@ -334,20 +348,32 @@ public class ContactoService {
 	 */
 	@Transactional(readOnly = true)
 	public PaginaDeContactos buscar(String termino, String pagina) {
+		return buscar(termino, pagina, null);
+	}
+
+	/**
+	 * Igual que {@link #buscar(String, String)}, y además filtrado por tipo (RF-20). El filtro llega como
+	 * texto: Cliente muestra también a los Ambos, y Proveedor también. Un texto vacío o que no es un filtro
+	 * equivale a Todos.
+	 */
+	@Transactional(readOnly = true)
+	public PaginaDeContactos buscar(String termino, String pagina, String tipo) {
+		FiltroTipo filtro = FiltroTipo.desde(tipo);
+		List<TipoContacto> tipos = filtro.tiposIncluidos();
 		String limpio = recortar(normalizadorTexto.limpiar(termino));//quita espacios en blanco y que sea menor de la cantidad máxima de caracteres
 		String normalizado = normalizadorTexto.textoDeBusqueda(limpio);//arreglar el texto para que se pueda encontrar en la busqueda
 		BiFunction<String, Pageable, Page<ContactoResumen>> consulta;
 		String patron;
-		if (normalizado.isEmpty()) {//si el buscador esta vacio 
-			consulta = (sinUso, paginacion) -> repositorio.listar(paginacion);//a la izquierda los parametros , derecha la función 
+		if (normalizado.isEmpty()) {//si el buscador esta vacio
+			consulta = (sinUso, paginacion) -> repositorio.listar(tipos, paginacion);//a la izquierda los parametros , derecha la función
 			patron = "";                                                      //paginación numero de pagina por pagiaa hay 10 elementos
 		}
-		else if (SOLO_DIGITOS.matcher(normalizado).matches()) {//si busca por dni 
-			consulta = repositorio::buscarPorPrefijoDeDni;
+		else if (SOLO_DIGITOS.matcher(normalizado).matches()) {//si busca por dni
+			consulta = (texto, paginacion) -> repositorio.buscarPorPrefijoDeDni(texto, tipos, paginacion);
 			patron = normalizado + "%";
 		}
 		else {
-			consulta = repositorio::buscarPorTexto;//si hay letras busco por texto
+			consulta = (texto, paginacion) -> repositorio.buscarPorTexto(texto, tipos, paginacion);//si hay letras busco por texto
 			patron = "%" + escaparComodines(normalizado) + "%";
 		}
 
@@ -359,7 +385,7 @@ public class ContactoService {
 			resultado = consulta.apply(patron, PageRequest.of(ultima, TAMANO_DE_PAGINA, ORDEN_DE_LA_LISTA));
 		}
 		return new PaginaDeContactos(resultado.getContent(), resultado.getNumber(), resultado.getTotalPages(),
-				resultado.getTotalElements(), limpio);
+				resultado.getTotalElements(), limpio, filtro);
 	}
 
 	/** Se queda con los primeros 50 caracteres (por puntos de código, para no partir un carácter). */
@@ -397,6 +423,7 @@ public class ContactoService {
 		Contacto contacto = buscarExistente(id);
 		return new ContactoDetalle(contacto.getPrimerNombre(), contacto.getSegundoNombre(),
 				contacto.getApellidoPaterno(), contacto.getApellidoMaterno(), contacto.getDni(),
+				contacto.getTipoContacto(),
 				contacto.getTelefonos().stream()
 						.map(Telefono::getNumero)
 						.map(normalizadorTelefono::formatear)

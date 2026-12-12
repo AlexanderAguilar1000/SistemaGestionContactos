@@ -274,6 +274,7 @@ class BuscarContactosTest {
 		formulario.setApellidoPaterno(apellidoPaterno);
 		formulario.setApellidoMaterno(apellidoMaterno);
 		formulario.setDni(dni);
+		formulario.setTipo("CLIENTE");
 		formulario.setTelefonos(List.of(new TelefonoForm("987654321")));
 		formulario.setCorreos(List.of(new CorreoForm("persona@ejemplo.pe")));
 		servicio.crear(formulario);

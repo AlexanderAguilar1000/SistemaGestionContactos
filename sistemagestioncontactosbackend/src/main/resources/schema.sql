@@ -65,6 +65,12 @@ CREATE TABLE IF NOT EXISTS contacto (
     CONSTRAINT ck_contacto_dni CHECK (dni ~ '^[0-9]{8}$')
 );
 
+-- Tipo de contacto (RF-19). Los contactos que ya existían quedan como CLIENTE.
+ALTER TABLE contacto ADD COLUMN IF NOT EXISTS tipo_contacto varchar(10) NOT NULL DEFAULT 'CLIENTE'
+    CONSTRAINT ck_contacto_tipo CHECK (tipo_contacto IN ('CLIENTE', 'PROVEEDOR', 'AMBOS'));
+-- Sin valor por defecto: a partir de ahora el tipo siempre lo elige la persona (RF-19, RNF-03).
+ALTER TABLE contacto ALTER COLUMN tipo_contacto DROP DEFAULT;
+
 -- Para que la búsqueda de "DNI que empieza por" use índice (RF-15)
 CREATE INDEX IF NOT EXISTS ix_contacto_dni_prefijo ON contacto (dni varchar_pattern_ops);
 

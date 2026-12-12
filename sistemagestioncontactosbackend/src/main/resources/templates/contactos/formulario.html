@@ -30,6 +30,22 @@
 					</div>
 				</fieldset>
 
+				<!-- Tipo de contacto (RF-19). Sin ninguno marcado al registrar. required es solo una ayuda del
+				     navegador: la regla la aplica el servidor -->
+				<fieldset class="seccion">
+					<legend class="seccion__titulo">Tipo de contacto</legend>
+					<div class="opciones-tipo">
+						<div th:each="opcion : ${tiposDeContacto}" class="opcion-tipo">
+							<input type="radio" th:field="*{tipo}" th:value="${opcion.name()}" required>
+							<label th:for="${#ids.prev('tipo')}" th:text="${opcion.etiqueta()}">Cliente</label>
+						</div>
+					</div>
+					<p id="tipo-error" th:if="${#fields.hasErrors('tipo')}" class="campo__error">
+						<svg th:replace="~{fragmentos/iconos :: circle-alert}"></svg>
+						<span th:errors="*{tipo}"></span>
+					</p>
+				</fieldset>
+
 				<!-- Filas de teléfonos y de correos: el servidor las genera todas y contacto-formulario.js
 				     muestra las que tienen datos (RF-09, RF-12, RF-13) -->
 				<fieldset th:replace="~{fragmentos/ui :: listaFilas('telefonos', 'numero', 'Teléfono', 'Teléfonos',
